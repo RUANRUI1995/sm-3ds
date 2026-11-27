@@ -14,8 +14,27 @@ typedef enum {
   ROM_OK = 0,
   ROM_NO_DIR,      // folder did not exist (it has been created)
   ROM_NO_FILES,    // no .smc/.sfc in the folder
-  ROM_BAD_HASH,    // candidates found, none has the expected sha1
+  ROM_BAD_HASH,    // candidates found, none is one of the supported ROMs
 } RomStatus;
+
+// Which ROM the port is running. Everything the game draws and reads comes out of
+// it, and the port is a decompilation of one layout: a ROM whose data moved is a
+// different game as far as it is concerned.
+typedef enum {
+  ROM_KIND_RETAIL = 0,    // Super Metroid (Japan, USA), 3 MiB
+  ROM_KIND_CHINESE = 1,   // 超级银河战士 v1.0 (aGuGu): the retail 3 MiB with its text and
+                          // graphics replaced in place, plus a 1 MiB CJK font appended
+} RomKind;
+
+typedef struct {
+  unsigned size;          // headerless, in bytes
+  const char *sha1;       // headerless
+  RomKind kind;
+  const char *label;      // for the "put a ROM here" screen
+} RomVariant;
+
+extern const RomVariant kRomVariants[];
+extern const int kRomVariantCount;
 
 typedef struct {
   RomStatus status;
@@ -24,9 +43,8 @@ typedef struct {
   bool had_header;    // a 512-byte copier header was found (the emulator skips it)
   int rejected;       // number of candidates skipped for a wrong hash
   char sha1[41];      // sha1 (headerless) of the accepted/first rejected ROM
+  RomKind kind;       // accepted ROM only; ROM_KIND_RETAIL when nothing was accepted
 } RomInfo;
-
-extern const char kRomExpectedSha1[41];
 
 // Creates ROM_DATA_DIR if needed, scans it, fills `info`. Returns info->status.
 RomStatus RomLoader_Find(RomInfo *info);

@@ -7,10 +7,18 @@
 #include <strings.h>
 #include <sys/stat.h>
 
-// Super Metroid (Japan, USA), headerless.
-const char kRomExpectedSha1[41] = "da957f0d63d14cb441d215462904c4fa8519c613";
+// The ROMs the port accepts, headerless. The Chinese one is a translation of the
+// Japanese/USA release: it keeps that layout -- of its first 3 MiB only 10 KB
+// differ, all of it text and graphics replaced in place -- and appends 1 MiB of
+// CJK font, so it is 4 MiB and hashes differently.
+const RomVariant kRomVariants[] = {
+  { 0x300000u, "da957f0d63d14cb441d215462904c4fa8519c613", ROM_KIND_RETAIL,
+    "Super Metroid (Japan, USA), 3 MiB" },
+  { 0x400000u, "0f9e633ca596d3e6cc71a749a358c4cc6b410572", ROM_KIND_CHINESE,
+    "Super Metroid CHS v1.0 (aGuGu), 4 MiB" },
+};
+const int kRomVariantCount = (int)(sizeof(kRomVariants) / sizeof(kRomVariants[0]));
 
-#define ROM_SIZE 0x300000u    // 3 MiB
 #define COPIER_HEADER 0x200u
 
 // ---- SHA-1 ---------------------------------------------------------------
@@ -77,26 +85,42 @@ static bool HasRomExtension(const char *name) {
 }
 
 // Hashes the file with any copier header removed. Returns false if it is not
-// even the right size (cheap reject before reading 3 MiB).
-static bool HashRomFile(const char *path, char sha1[41], bool *had_header) {
+// even the right size (cheap reject before reading the whole ROM).
+static bool HashRomFile(const char *path, unsigned rom_size, char sha1[41], bool *had_header) {
   FILE *f = fopen(path, "rb");
   if (!f) return false;
   fseek(f, 0, SEEK_END);
   long size = ftell(f);
   rewind(f);
   bool ok = false;
-  if (size == (long)ROM_SIZE || size == (long)(ROM_SIZE + COPIER_HEADER)) {
+  if (size == (long)rom_size || size == (long)(rom_size + COPIER_HEADER)) {
     uint8_t *buf = (uint8_t *)malloc((size_t)size);
     if (buf && fread(buf, 1, (size_t)size, f) == (size_t)size) {
-      size_t skip = (size_t)size - ROM_SIZE;
+      size_t skip = (size_t)size - rom_size;
       *had_header = skip != 0;
-      Sha1Hex(buf + skip, ROM_SIZE, sha1);
+      Sha1Hex(buf + skip, rom_size, sha1);
       ok = true;
     }
     free(buf);
   }
   fclose(f);
   return ok;
+}
+
+// The variant this file could be, judged by its size alone, so a wrong ROM is not
+// read to find out. NULL when no supported ROM has that size.
+static const RomVariant *VariantForSize(long size) {
+  for (int i = 0; i < kRomVariantCount; i++) {
+    const RomVariant *v = &kRomVariants[i];
+    if (size == (long)v->size || size == (long)v->size + (long)COPIER_HEADER)
+      return v;
+  }
+  return NULL;
+}
+
+static long FileSize(const char *path) {
+  struct stat st;
+  return stat(path, &st) == 0 ? (long)st.st_size : -1;
 }
 
 RomStatus RomLoader_Find(RomInfo *info) {
@@ -119,11 +143,13 @@ RomStatus RomLoader_Find(RomInfo *info) {
     char sha1[41] = "";
     bool header = false;
     candidates++;
-    if (HashRomFile(path, sha1, &header) && !strcmp(sha1, kRomExpectedSha1)) {
+    const RomVariant *variant = VariantForSize(FileSize(path));
+    if (variant && HashRomFile(path, variant->size, sha1, &header) && !strcmp(sha1, variant->sha1)) {
       snprintf(info->path, sizeof(info->path), "%s", path);
       snprintf(info->name, sizeof(info->name), "%s", e->d_name);
       snprintf(info->sha1, sizeof(info->sha1), "%s", sha1);
       info->had_header = header;
+      info->kind = variant->kind;
       closedir(dir);
       return info->status = ROM_OK;
     }
@@ -141,7 +167,7 @@ const char *RomLoader_StatusText(RomStatus status) {
   case ROM_OK:       return "OK";
   case ROM_NO_DIR:   return "Folder created. Copy your ROM into it.";
   case ROM_NO_FILES: return "No .smc/.sfc file found in the folder.";
-  case ROM_BAD_HASH: return "ROM found, but it is not Super Metroid (Japan, USA).";
+  case ROM_BAD_HASH: return "ROM found, but it is not a supported Super Metroid ROM.";
   }
   return "?";
 }

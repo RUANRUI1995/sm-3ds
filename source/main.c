@@ -644,7 +644,9 @@ static void ShowRomError(const RomInfo *info) {
   printf("Super Metroid 3DS %s\n\n", APP_VERSION_LABEL);
   printf("%s\n\n", RomLoader_StatusText(info->status));
   printf("Put your ROM in:\n  %s\n\n", ROM_DATA_DIR);
-  printf("Needed: Super Metroid (Japan, USA)\n  .smc or .sfc, sha1:\n  %s\n", kRomExpectedSha1);
+  printf("Needed: one of these (.smc or .sfc, headerless sha1)\n");
+  for (int i = 0; i < kRomVariantCount; i++)
+    printf("  %s\n    sha1 %s\n", kRomVariants[i].label, kRomVariants[i].sha1);
   if (info->status == ROM_BAD_HASH) {
     printf("\nFound: %s\n  sha1: %s\n", info->name, info->sha1);
     if (info->rejected > 1) printf("  (+%d more rejected)\n", info->rejected - 1);
@@ -767,7 +769,8 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  UiRomInfo ui_rom = { rom.name, rom.sha1, rom.had_header, APP_VERSION_LABEL };
+  UiRomInfo ui_rom = { rom.name, rom.sha1, rom.had_header, APP_VERSION_LABEL,
+                       rom.kind == ROM_KIND_CHINESE ? " (CN)" : "" };
   BottomUi_Init(&ui_rom);
   RetroAch_Init();
   // Pre-release builds (the ones with the debug tools) follow the betas, the others the releases.

@@ -1,0 +1,67 @@
+name: Build 3DS
+
+# Compile check for every push and pull request. build-release.yml only runs on a
+# tag, so before this existed a change to the port could break the build and nobody
+# found out until release day. The artifact is the plain build, not a release.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-3ds-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-3ds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      # Same image as build-release.yml: a build that differs from the shipped one
+      # only because the compiler moved is a false signal.
+      image: devkitpro/devkitarm:20260610
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # The Makefile derives VERSION from git describe, which needs the tags
+          # and the release/* branches to resolve.
+          fetch-depth: 0
+
+      - name: Install 3DS portlibs
+        run: dkp-pacman -S --needed --noconfirm 3ds-curl 3ds-mbedtls 3ds-zlib
+
+      - name: Build 3DS port
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          export DEVKITPRO=/opt/devkitpro
+          export DEVKITARM=/opt/devkitpro/devkitARM
+          # The vendored packagers are committed without the executable bit.
+          chmod +x tools/bin/bannertool tools/bin/makerom
+          export PATH=$GITHUB_WORKSPACE/tools/bin:/opt/devkitpro/tools/bin:$PATH
+          # The ROM is never part of the repository or of a published build.
+          if ls romfs | grep -qiE '\.(smc|sfc)$'; then echo "ROM found in romfs/"; exit 1; fi
+          make clean
+          # A fork has no tags, so git describe has nothing to name the build after and
+          # the version would be a bare hash with 0.0.0 in the CIA header. This is a
+          # test build: a version above the last release, marked as this branch's.
+          make -j"$(nproc)" FULL_NATIVE=1 DEBUG_TOOLS=1 CHANNEL=beta VERSION=1.0.11-cn1 cia
+
+      - name: Confirm the CIA was produced
+        run: |
+          ls -l output/SuperMetroid3DSPort.cia
+          test -s output/SuperMetroid3DSPort.cia
+
+      # So a change can be tried on hardware without a local devkitPro install.
+      - name: Upload the CIA
+        uses: actions/upload-artifact@v4
+        with:
+          name: sm-3ds-cia
+          path: output/SuperMetroid3DSPort.cia
+          retention-days: 14

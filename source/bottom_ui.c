@@ -1775,7 +1775,8 @@ static void DrawOptions(Surface s) {
   char buf[96];
   snprintf(buf, sizeof(buf), "SUPER METROID 3DS %s", g_rom_info.version);
   UiDrawTextCentered(s, cx, iy, RGB(90, 115, 145), buf);
-  snprintf(buf, sizeof(buf), "ROM %.8s%s%s", g_rom_info.rom_sha1, g_rom_info.rom_had_header ? " (HEADER)" : "",
+  snprintf(buf, sizeof(buf), "ROM %.8s%s%s%s", g_rom_info.rom_sha1, g_rom_info.rom_tag,
+           g_rom_info.rom_had_header ? " (HEADER)" : "",
            DEBUG_TOOLS ? "   DEBUG TOOLS BUILD" : "");
   UiDrawTextCentered(s, cx, iy + 10, DEBUG_TOOLS ? RGB(150, 110, 60) : RGB(70, 90, 115), buf);
   UiNoClip();
@@ -2913,8 +2914,9 @@ static void DrawDebug(Surface s, const UiPerf *p) {
   UiDrawTextf(s, 8, y, COL_TEXT, "AUDIO LOCK %.1f SPC %.1f DSP %.1f RS %.1f", p->audio_part_ms[0], p->audio_part_ms[1],
               p->audio_part_ms[2], p->audio_part_ms[3]);
   y += 16;
-  UiDrawTextf(s, 8, y, COL_DIM, "%s ROM %.8s%s %uK FREE", g_rom_info.version, g_rom_info.rom_sha1,
-              g_rom_info.rom_had_header ? "*" : "", (unsigned)(linearSpaceFree() / 1024)); y += 12;
+  UiDrawTextf(s, 8, y, COL_DIM, "%s ROM %.8s%s%s %uK FREE", g_rom_info.version, g_rom_info.rom_sha1,
+              g_rom_info.rom_tag, g_rom_info.rom_had_header ? "*" : "",
+              (unsigned)(linearSpaceFree() / 1024)); y += 12;
   UiDrawTextf(s, 8, y, COL_TEXT, "STATE %02X  AREA %u  ROOM %04X", (unsigned)game_state, (unsigned)area_index,
               (unsigned)room_ptr); y += 12;
   UiDrawTextf(s, 8, y, COL_TEXT, "SAMUS X %u Y %u  POSE %02X", (unsigned)samus_x_pos, (unsigned)samus_y_pos,

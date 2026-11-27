@@ -104,7 +104,7 @@ enum { kOptUpdateX = 20, kOptChannelX = 95, kOptUpdatesX = 170, kOptNotesX = 245
 int main(int argc, char **argv) {
   if (!SnesInit(argv[1])) { fprintf(stderr, "cannot load %s\n", argv[1]); return 1; }
   UiRomInfo rom = { "Super Metroid (Japan, USA).sfc", "da957f0d63d14cb441d215462904c4fa8519c613", false,
-                    "v0.1.1-dev.30.4+abcdef0" };
+                    "v0.1.1-dev.30.4+abcdef0", "" };
   // A plausible mid-game state: Landing Site, some Crateria explored.
   game_state = 8; area_index = 0; room_index = 0x1A; room_ptr = 0x91F8;
   samus_x_pos = 700; samus_y_pos = 300;
