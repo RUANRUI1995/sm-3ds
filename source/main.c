@@ -771,6 +771,7 @@ int main(int argc, char** argv) {
 
   UiRomInfo ui_rom = { rom.name, rom.sha1, rom.had_header, APP_VERSION_LABEL,
                        rom.kind == ROM_KIND_CHINESE ? " (CN)" : "" };
+  if (rom.kind == ROM_KIND_CHINESE) GameText_SetChineseRom(true);
   BottomUi_Init(&ui_rom);
   RetroAch_Init();
   // Pre-release builds (the ones with the debug tools) follow the betas, the others the releases.

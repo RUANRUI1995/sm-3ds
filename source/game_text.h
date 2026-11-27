@@ -19,6 +19,11 @@
 
 void GameText_Init(void);
 
+// The aGuGu build (ROM_KIND_CHINESE) carries its own Chinese message boxes in the ROM: their
+// tilemaps and glyphs are copied into VRAM instead of translating the English ones. Call this
+// once the ROM is known, before GameText_Init.
+void GameText_SetChineseRom(bool on);
+
 // A message box is on screen (from when the game draws it until it is gone).
 bool GameText_MessageBoxShown(void);
 // The item boxes' instruction lines for the modern controls (modern_controls.h): their
