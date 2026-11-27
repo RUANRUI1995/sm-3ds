@@ -30,6 +30,7 @@ typedef struct {
   unsigned size;          // headerless, in bytes
   const char *sha1;       // headerless
   RomKind kind;
+  unsigned priority;      // when more than one supported ROM is in the folder, the highest wins
   const char *label;      // for the "put a ROM here" screen
 } RomVariant;
 
