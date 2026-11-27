@@ -701,6 +701,8 @@ static void Translate(void) {
 // Table $E6A307: where the run for the letters' pool is (same bank).
 // Table $E6A35E: where its tilemap is (384 bytes). The five runs below are the build's own
 // five DMAs, each to the characters its tilemap names -- $42C0 and up at BG3's chars 0x4000.
+// Tables $E6A4F7 and $E6A577: the save prompt's rows with YES and with NO picked (the build's
+// own code puts one of them in when the player chooses, in place of the English row).
 
 enum {
   kCnMessages = 29,       // entries the three tables hold; the boxes the build translated
@@ -744,6 +746,14 @@ static bool TranslateChineseBox(void) {
   const uint8 *tm = RomPtr(((uint32_t)tilemap_bank << 16) | tilemap);
   for (int i = 0; i < kCnTilemapCells; i++)
     VramPut((uint16_t)(vram + i), (uint16_t)(tm[i * 2] | (tm[i * 2 + 1] << 8)));
+  // The save prompt's two choices are two rows of characters, and which of them is picked is
+  // the rows' own palettes: the build redraws them from one of its two tables on every change.
+  if (index == 23 || index == 28) {
+    const uint32_t rows = save_confirmation_selection == 2 ? 0xE6A577u : 0xE6A4F7u;
+    const uint8 *r = RomPtr(rows);
+    for (int i = 0; i < 64; i++)
+      VramPut((uint16_t)(vram + 96 + i), (uint16_t)(r[i * 2] | (r[i * 2 + 1] << 8)));
+  }
   return true;
 }
 
