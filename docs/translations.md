@@ -9,7 +9,7 @@ the SD card and pick it in OPTIONS -> LANGUAGE or in the game's OPTION MODE -> L
 
 | Folder | What |
 |---|---|
-| `romfs/lang/` in this repository (inside the CIA) | the port's own: `es.txt`, `ca.txt`, `fr.txt`, `pt.txt` |
+| `romfs/lang/` in this repository (inside the CIA) | the port's own: `es.txt`, `ca.txt`, `fr.txt`, `pt.txt`, `zh.txt` |
 | `sdmc:/3ds/Super Metroid 3DS/lang/` on the SD card | added by the player: a new code adds a language, the code of one of the port's replaces it |
 
 The file's name is the language's code (`de.txt`, `it.txt`); `en` and `ja` are built in and cannot
@@ -57,7 +57,10 @@ What each section is (the notes in [`lang-template.txt`](lang-template.txt) give
   punctuation, `¿` and `¡`, and the accented letters `ÁÀÂÃÄ ÉÈÊË ÍÌÎÏ ÓÒÔÕÖ ÚÙÛÜ Ñ Ç` (the accent is
   drawn as a mark on the plain letter). The `(line)` rows use a small lowercase font with the same
   accents.
-- **The bottom screen:** a 5x7 font with the same letters plus `ß` and `·`.
+- **The bottom screen:** a 5x7 font with the same letters plus `ß` and `·`, and 12x12 Chinese
+  glyphs (`source/ui_cjk_12.c`, `tools/ui-font-zh`): a Chinese file can use them, one cell of
+  12x12 for a character against the Latin font's 5x7. A character the table does not have is
+  drawn as a blank 12 pixel cell, so run `tools/ui-font-zh/gen.py` again after adding one.
 - Any other letter (`Œ`, Cyrillic, Greek, kana...) is drawn as a blank. Another script needs its
   glyphs drawn into the code first.
 

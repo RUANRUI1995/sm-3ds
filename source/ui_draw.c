@@ -1,5 +1,6 @@
 #include "ui_draw.h"
 
+#include "ui_cjk.h"
 #include "ui_font.h"
 
 #include <stdarg.h>
@@ -117,21 +118,53 @@ static unsigned NextChar(const char **str) {
   }
   if ((p[0] & 0xF0) == 0xE0 && (p[1] & 0xC0) == 0x80 && (p[2] & 0xC0) == 0x80) {
     *str += 3;
-    return 0xFFFF;   // beyond the font
+    return (p[0] & 0x0F) << 12 | (p[1] & 0x3F) << 6 | (p[2] & 0x3F);   // CJK, the 12x12 font
   }
   *str += 1;
   return p[0];
 }
 
+const uint8_t *UiCjk_Glyph(uint32_t cp) {
+  int lo = 0, hi = kUiCjkCount - 1;
+  while (lo <= hi) {
+    const int mid = (lo + hi) / 2;
+    if (kUiCjkCode[mid] == cp) return kUiCjkBits[mid];
+    if (kUiCjkCode[mid] < cp) lo = mid + 1; else hi = mid - 1;
+  }
+  return NULL;
+}
+
 int UiTextWidth(const char *str, int scale) {
-  int n = 0;
-  while (*str) NextChar(&str), n++;
-  return n * kUiAdvance * scale;
+  int w = 0;
+  while (*str) {
+    // A 12x12 glyph is two Latin cells wide, whether the font has it or not: a string keeps
+    // its layout either way.
+    w += NextChar(&str) > 0xFF ? kUiCjkAdvance : kUiAdvance;
+  }
+  return w * scale;
+}
+
+// A 12x12 glyph: 12 rows of two bytes, bit 15 the leftmost pixel, drawn from the same top edge
+// as the 5x7 font's first row (kUiCjkTop rows above it, 0 as the rows are 12 pixels tall).
+static void DrawCjk(Surface s, int x, int y, int scale, uint32_t c, const uint8_t *glyph) {
+  const int top = y - kUiCjkTop * scale;
+  for (int row = 0; row < kUiCjkH; row++) {
+    const unsigned bits = (unsigned)glyph[row * 2] << 8 | glyph[row * 2 + 1];
+    for (int col = 0; col < kUiCjkW; col++)
+      if (bits & (0x8000u >> col))
+        UiFillRect(s, x + col * scale, top + row * scale, scale, scale, c);
+  }
 }
 
 void UiDrawText(Surface s, int x, int y, int scale, uint32_t c, const char *str) {
   for (; *str; x += kUiAdvance * scale) {
     const unsigned ch = NextChar(&str);
+    const uint8_t *cjk = ch > 0xFF ? UiCjk_Glyph(ch) : NULL;
+    if (cjk) {
+      DrawCjk(s, x, y, scale, c, cjk);
+      x += kUiCjkAdvance - kUiAdvance;
+      continue;
+    }
     const uint8_t *glyph = ch <= 0xFF ? UiFont_Glyph((unsigned char)ch) : NULL;
     if (!glyph) continue;
     const uint8_t *mark = UiFont_Mark((unsigned char)ch);   // rare: drawn the slow way
