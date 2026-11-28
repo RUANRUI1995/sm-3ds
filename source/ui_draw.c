@@ -87,6 +87,11 @@ void UiDraw_PresentRect(gfxScreen_t screen, Rect r) {
 
 static int g_clip_y0, g_clip_y1 = 1 << 30;
 
+// Text is also clipped across, to the box it is being drawn in. A Chinese label is twice a Latin
+// cell wide, so a translation that is a little too long used to run over the button's edge into
+// whatever sat next to it; nothing outside a button's own pixels is drawn now.
+static int g_clip_x0, g_clip_x1 = 1 << 30;
+
 void UiClipY(int y0, int y1) { g_clip_y0 = y0, g_clip_y1 = y1; }
 void UiNoClip(void) { UiClipY(0, 1 << 30); }
 
@@ -155,15 +160,25 @@ int UiTextWidth(const char *str, int scale) {
   return w * scale;
 }
 
+int UiTextHeight(const char *str) {
+  while (*str) {
+    if (NextChar(&str) > 0xFF) return kUiCjkH;
+  }
+  return kUiGlyphH;
+}
+
 // A 12x12 glyph: 12 rows of two bytes, bit 15 the leftmost pixel, drawn from the same top edge
 // as the 5x7 font's first row (kUiCjkTop rows above it, 0 as the rows are 12 pixels tall).
 static void DrawCjk(Surface s, int x, int y, int scale, uint32_t c, const uint8_t *glyph) {
   const int top = y - kUiCjkTop * scale;
   for (int row = 0; row < kUiCjkH; row++) {
     const unsigned bits = (unsigned)glyph[row * 2] << 8 | glyph[row * 2 + 1];
-    for (int col = 0; col < kUiCjkW; col++)
+    for (int col = 0; col < kUiCjkW; col++) {
+      const int px = x + col * scale;
+      if (px < g_clip_x0 || px + scale > g_clip_x1) continue;
       if (bits & (0x8000u >> col))
-        UiFillRect(s, x + col * scale, top + row * scale, scale, scale, c);
+        UiFillRect(s, px, top + row * scale, scale, scale, c);
+    }
   }
 }
 
@@ -189,6 +204,7 @@ void UiDrawText(Surface s, int x, int y, int scale, uint32_t c, const char *str)
       const int r0 = g_clip_y0 > y ? g_clip_y0 - y : 0;
       const int r1 = g_clip_y1 < y + kUiGlyphH ? g_clip_y1 - y : kUiGlyphH;
       for (int col = 0; col < kUiGlyphW; col++) {
+        if (x + col < g_clip_x0 || x + col >= g_clip_x1) continue;
         uint32_t *px = s.px + (x + col) * s.h + (s.h - 1 - y);
         for (int row = r0; row < r1; row++)
           if (glyph[row] & (1u << (kUiGlyphW - 1 - col))) px[-row] = c;
@@ -196,9 +212,12 @@ void UiDrawText(Surface s, int x, int y, int scale, uint32_t c, const char *str)
       continue;
     }
     for (int row = 0; row < kUiGlyphH; row++)
-      for (int col = 0; col < kUiGlyphW; col++)
+      for (int col = 0; col < kUiGlyphW; col++) {
+        const int px = x + col * scale;
+        if (px < g_clip_x0 || px + scale > g_clip_x1) continue;
         if (glyph[row] & (1u << (kUiGlyphW - 1 - col)))
-          UiFillRect(s, x + col * scale, y + row * scale, scale, scale, c);
+          UiFillRect(s, px, y + row * scale, scale, scale, c);
+      }
   }
 }
 
@@ -228,9 +247,23 @@ void UiDrawTextf(Surface s, int x, int y, uint32_t c, const char *fmt, ...) {
   UiDrawText(s, x, y, 1, c, buf);
 }
 
+// A label centred in `r` and clipped to it. Centring by the Latin height put a Chinese label five
+// pixels below the middle of its box -- the area-name buttons on the map screen are 13 pixels tall
+// and a Chinese cell is 12, so the bottom of every name was cut off.
+static void TextInBox(Surface s, Rect r, uint32_t c, const char *label, int dy) {
+  const int x = r.x + (r.w - UiTextWidth(label, 1)) / 2;
+  const int y = r.y + (r.h - UiTextHeight(label)) / 2 + dy;
+  const int x0 = g_clip_x0, x1 = g_clip_x1;
+  g_clip_x0 = r.x;
+  g_clip_x1 = r.x + r.w;
+  UiDrawText(s, x, y, 1, c, label);
+  g_clip_x0 = x0;
+  g_clip_x1 = x1;
+}
+
 void UiDrawButton(Surface s, Rect r, uint32_t bg, const char *label) {
   UiFillRect(s, r.x, r.y, r.w, r.h, bg);
-  UiDrawText(s, r.x + (r.w - UiTextWidth(label, 1)) / 2, r.y + (r.h - kUiGlyphH) / 2, 1, COL_TEXT, label);
+  TextInBox(s, r, COL_TEXT, label, 0);
 }
 
 void UiDrawBox(Surface s, Rect r, uint32_t body, uint32_t border, bool pressed) {
@@ -245,7 +278,7 @@ void UiDrawBox(Surface s, Rect r, uint32_t body, uint32_t border, bool pressed) 
 
 void UiDrawBoxLabel(Surface s, Rect r, uint32_t body, uint32_t border, uint32_t text, bool pressed, const char *label) {
   UiDrawBox(s, r, body, border, pressed);
-  UiDrawText(s, r.x + (r.w - UiTextWidth(label, 1)) / 2, r.y + (r.h - kUiGlyphH) / 2 + (pressed ? 1 : 0), 1, text, label);
+  TextInBox(s, r, text, label, pressed ? 1 : 0);
 }
 
 void UiDrawTextCentered(Surface s, int cx, int y, uint32_t c, const char *str) {

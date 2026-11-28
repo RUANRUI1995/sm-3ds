@@ -32,6 +32,25 @@ enum { kVramWords = 0x8000 };
 
 static uint16_t g_shadow[kVramWords];
 
+// Words this port wrote itself (glyph tiles). g_shadow is a snapshot taken at start-up and after
+// a screen the port does not touch, so anything the game rewrites every frame -- the pause
+// screen's Samus wireframe is one -- is not in it. Judging "is this char blank?" by the snapshot
+// found exactly those chars empty and drew Chinese over them, which is how the wireframe came out
+// as a block of characters; the live VRAM has them, so the check reads that instead. These marks
+// take our own glyphs back out of the count, otherwise a char used last frame would look inked
+// and the pool would walk off the end of the base every frame.
+static uint8_t g_mine_word[kVramWords / 8];
+
+static bool MineWord(uint16_t adr) {
+  adr &= 0x7fff;
+  return ((g_mine_word[adr >> 3] >> (adr & 7)) & 1) != 0;
+}
+
+static void MarkMine(uint16_t adr) {
+  adr &= 0x7fff;
+  g_mine_word[adr >> 3] |= (uint8_t)(1 << (adr & 7));
+}
+
 static Ppu *ThePpu(void) { return g_snes ? g_snes->ppu : NULL; }
 
 // ---- VRAM changes, put back when no longer wanted -----------------------------------------
@@ -104,7 +123,11 @@ static void WriteTile(uint16_t base, int c, int bpp, const Tile *t) {
       p1 |= (uint16_t)((v >> 2 & 1) << k | (v >> 3 & 1) << (k + 8));
     }
     Want((uint16_t)(a + y), p0);
-    if (bpp == 4) Want((uint16_t)(a + 8 + y), p1);
+    MarkMine((uint16_t)(a + y));
+    if (bpp == 4) {
+      Want((uint16_t)(a + 8 + y), p1);
+      MarkMine((uint16_t)(a + 8 + y));
+    }
   }
 }
 
@@ -270,8 +293,8 @@ typedef struct {
   int count;
 } CharPool;
 
-static void MarkMapChars(bool used[0x400], uint16_t map, int pages) {
-  for (int i = 0; i < 0x400 * pages; i++) used[g_shadow[(map + i) & 0x7fff] & 0x3ff] = true;
+static void MarkMapChars(bool used[0x400], const Ppu *ppu, uint16_t map, int pages) {
+  for (int i = 0; i < 0x400 * pages; i++) used[ppu->vram[(map + i) & 0x7fff] & 0x3ff] = true;
 }
 
 static void PoolInit(CharPool *p, uint16_t base, int bpp) {
@@ -282,18 +305,21 @@ static void PoolInit(CharPool *p, uint16_t base, int bpp) {
   for (int k = 0; k < 4; k++) {
     const BgLayer *l = &ppu->bgLayer[k];
     if (l->tileAdr != base) continue;
-    MarkMapChars(p->used, l->tilemapAdr, 1 + l->tilemapWider + l->tilemapHigher + (l->tilemapWider && l->tilemapHigher));
+    MarkMapChars(p->used, ppu, l->tilemapAdr, 1 + l->tilemapWider + l->tilemapHigher + (l->tilemapWider && l->tilemapHigher));
   }
   // A char with ink belongs to some picture even when no tilemap the loop above read names it:
-  // a page the screen is not showing (the map's second one), a tilemap the game queues after
-  // this hook has run (the pause screen's Samus wireframe), a tile set drawn without a map of
-  // its own. Writing a glyph over one of those is how the wireframe turned into a block of
-  // Chinese letters and how the map's button boxes went to noise, so a glyph only ever goes
-  // into a char that is blank, and PoolChar falls back to the old rule when they run out.
+  // a page the screen is not showing (the map's second one), a tile set drawn without a map of
+  // its own. Writing a glyph over one of those is how the map's button boxes went to noise, so a
+  // glyph only ever goes into a char that is blank, and PoolChar falls back to the old rule when
+  // they run out. The ink is read from the live VRAM rather than from g_shadow: the snapshot is
+  // why the pause screen's Samus wireframe was never recognised as a picture at all.
   const int words = 4 * bpp;
   for (int c = 0; c < 0x400; c++) {
     bool ink = false;
-    for (int w = 0; w < words && !ink; w++) ink = g_shadow[(unsigned)(base + (unsigned)c * words + w) & 0x7fff] != 0;
+    for (int w = 0; w < words && !ink; w++) {
+      const uint16_t a = (uint16_t)(base + (unsigned)c * words + w);
+      ink = ppu->vram[a & 0x7fff] != 0 && !MineWord(a);
+    }
     p->blank[c] = !ink;
   }
   // Never a char whose bytes are a tilemap or the sprites' chars.

@@ -74,6 +74,11 @@ void UiFrameRect(Surface s, int x, int y, int w, int h, uint32_t c);   // 1 px o
 void UiDrawText(Surface s, int x, int y, int scale, uint32_t c, const char *str);
 void UiDrawTextf(Surface s, int x, int y, uint32_t c, const char *fmt, ...) __attribute__((format(printf, 5, 6)));
 int UiTextWidth(const char *str, int scale);
+
+/* Height of a line, in pixels: a Chinese cell is 12 tall against the 5x7 font's 7. Centring a
+ * label with the Latin height leaves a Chinese one hanging 5 pixels below its box, which cut the
+ * bottom off the area names on the map screen's buttons. */
+int UiTextHeight(const char *str);
 void UiDrawButton(Surface s, Rect r, uint32_t bg, const char *label);
 // mzm-style box: 1 px border, body, 1 px bevel on top. `pressed` draws the tap flash.
 void UiDrawBox(Surface s, Rect r, uint32_t body, uint32_t border, bool pressed);
