@@ -15,10 +15,9 @@
 #include "src/sm_rtl.h"
 #include "version.h"
 
-// The RA hash of a SNES game is the MD5 of the headerless ROM. The port only runs
-// ROMs in kRomVariants (rom_loader.c), and the Chinese translation is the retail ROM
-// with text and graphics replaced -- same memory layout -- so its MD5 here is the
-// retail one and not worth computing on the console either.
+// The RA hash of a SNES game is the MD5 of the headerless ROM. The port runs only the
+// ROM in kRomVariants (rom_loader.c), so the hash is a constant here rather than
+// something to compute on the console.
 static const char kRomMd5[] = "21f3e98df4780ee1c667b84e57d88675";
 
 #define RA_INI "retroachievements.ini"

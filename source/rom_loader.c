@@ -7,17 +7,12 @@
 #include <strings.h>
 #include <sys/stat.h>
 
-// The ROMs the port accepts, headerless. The Chinese one is a translation of the
-// Japanese/USA release: it keeps that layout -- of its first 3 MiB only 10 KB
-// differ, all of it text and graphics replaced in place -- and appends 1 MiB of
-// CJK font, so it is 4 MiB and hashes differently.
+// The ROM the port accepts, headerless, and the only one. The aGuGu translation is not
+// accepted: it is this ROM with text and graphics replaced in place plus 1 MiB of CJK
+// font, and its menus are assembled by code the decompiled game does not have, so they
+// arrive as pictures only half the time. The bottom screen carries the Chinese.
 const RomVariant kRomVariants[] = {
-  { 0x300000u, "da957f0d63d14cb441d215462904c4fa8519c613", ROM_KIND_RETAIL, 0,
-    "Super Metroid (Japan, USA), 3 MiB" },
-  // Higher priority: with both files in the folder, the player who went to the
-  // trouble of finding the translation wants the translation.
-  { 0x400000u, "0f9e633ca596d3e6cc71a749a358c4cc6b410572", ROM_KIND_CHINESE, 1,
-    "Super Metroid CHS v1.0 (aGuGu), 4 MiB" },
+  { 0x300000u, "da957f0d63d14cb441d215462904c4fa8519c613", "Super Metroid (Japan, USA), 3 MiB" },
 };
 const int kRomVariantCount = (int)(sizeof(kRomVariants) / sizeof(kRomVariants[0]));
 
@@ -137,7 +132,7 @@ RomStatus RomLoader_Find(RomInfo *info) {
   }
 
   int candidates = 0;
-  const RomVariant *best = NULL;   // the accepted ROM with the highest priority so far
+  const RomVariant *best = NULL;   // the accepted ROM, once one has been read
   struct dirent *e;
   while ((e = readdir(dir)) != NULL) {
     if (!HasRomExtension(e->d_name)) continue;
@@ -148,15 +143,12 @@ RomStatus RomLoader_Find(RomInfo *info) {
     candidates++;
     const RomVariant *variant = VariantForSize(FileSize(path));
     if (variant && HashRomFile(path, variant->size, sha1, &header) && !strcmp(sha1, variant->sha1)) {
-      // Keep looking: a later file may be a supported ROM of higher priority, and
-      // readdir order is the file system's, not something to decide a ROM by.
-      if (!best || variant->priority > best->priority) {
+      if (!best) {
         best = variant;
         snprintf(info->path, sizeof(info->path), "%s", path);
         snprintf(info->name, sizeof(info->name), "%s", e->d_name);
         snprintf(info->sha1, sizeof(info->sha1), "%s", sha1);
         info->had_header = header;
-        info->kind = variant->kind;
       }
       continue;
     }

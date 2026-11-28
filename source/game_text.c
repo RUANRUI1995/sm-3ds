@@ -689,82 +689,13 @@ static void Translate(void) {
     }
 }
 
-// ---- The aGuGu build's own Chinese text ------------------------------------------------------
-// That build translates the game in the ROM itself: per message box it keeps a block of tiles
-// (the border, the two by two halves of each character, and the pool of letters the game words
-// live in) plus the six rows of tilemap that name them, and its own code DMAs the block to VRAM
-// and the rows to the box. This file does not run that code, so it copies the same bytes itself:
-// they are data, and their layout is already the translation.
-//
-// Table $E6A2B0: where a message's tiles are, three bytes an entry, address then bank.
-// Table $E6A307: where the run for the letters' pool is (same bank).
-// Table $E6A35E: where its tilemap is (384 bytes). The five runs below are the build's own
-// five DMAs, each to the characters its tilemap names -- $42C0 and up at BG3's chars 0x4000.
-// Tables $E6A4F7 and $E6A577: the save prompt's rows with YES and with NO picked (the build's
-// own code puts one of them in when the player chooses, in place of the English row).
-
-enum {
-  kCnMessages = 29,       // entries the three tables hold; the boxes the build translated
-  kCnTilemapCells = 192,  // its tilemap: six rows of 32, the two of border included
-};
-
-static bool g_chinese_rom;
-
-void GameText_SetChineseRom(bool on) { g_chinese_rom = on; }
-
-// Entry `index` of a table of {address, bank} triples: the address, and the bank when asked for.
-static uint32_t CnAddr(uint32_t table, int index, uint8 *bank) {
-  const uint8 *e = RomPtr(table + (uint32_t)(index - 1) * 3);
-  if (bank) *bank = e[2];
-  return (uint32_t)e[0] | ((uint32_t)e[1] << 8);
-}
-
-// One of the build's DMAs: `bytes` of tiles from `src` to `vram`, a word at a time.
-static void CnTiles(uint32_t src, int bytes, uint16_t vram) {
-  const uint8 *p = RomPtr(src);
-  for (int i = 0; i < bytes; i += 2)
-    VramPut((uint16_t)(vram + i / 2), (uint16_t)(p[i] | (p[i + 1] << 8)));
-}
-
-static bool TranslateChineseBox(void) {
-  const int index = message_box_index;
-  const uint16_t vram = g_rtl_message_box_vram;
-  const uint16_t char_base = CharBase();
-  if (index < 1 || index > kCnMessages || !vram || !char_base) return false;
-  uint8 glyph_bank, tilemap_bank;
-  const uint32_t glyphs = CnAddr(0xE6A2B0u, index, &glyph_bank);
-  const uint32_t pool = CnAddr(0xE6A307u, index, NULL);   // the same block's bank
-  const uint32_t tilemap = CnAddr(0xE6A35Eu, index, &tilemap_bank);
-  const uint32_t bank = (uint32_t)glyph_bank << 16;
-  if (!glyph_bank || !tilemap_bank) return false;
-  CnTiles(bank | (glyphs + 0x080), 0x060, (uint16_t)(char_base + 0x02c0));   // the border
-  CnTiles(bank | (glyphs + 0x100), 0x0d0, (uint16_t)(char_base + 0x0300));   // characters
-  CnTiles(bank | (glyphs + 0x200), 0x060, (uint16_t)(char_base + 0x0380));
-  CnTiles(bank | (glyphs + 0x280), 0x080, (uint16_t)(char_base + 0x03c0));
-  CnTiles(bank | pool, 0x190, (uint16_t)(char_base + 0x0580));               // the letters' pool
-  const uint8 *tm = RomPtr(((uint32_t)tilemap_bank << 16) | tilemap);
-  for (int i = 0; i < kCnTilemapCells; i++)
-    VramPut((uint16_t)(vram + i), (uint16_t)(tm[i * 2] | (tm[i * 2 + 1] << 8)));
-  // The save prompt's two choices are two rows of characters, and which of them is picked is
-  // the rows' own palettes: the build redraws them from one of its two tables on every change.
-  if (index == 23 || index == 28) {
-    const uint32_t rows = save_confirmation_selection == 2 ? 0xE6A577u : 0xE6A4F7u;
-    const uint8 *r = RomPtr(rows);
-    for (int i = 0; i < 64; i++)
-      VramPut((uint16_t)(vram + 96 + i), (uint16_t)(r[i * 2] | (r[i * 2 + 1] << 8)));
-  }
-  return true;
-}
-
 static bool g_box_shown;
 bool GameText_MessageBoxShown(void) { return g_box_shown; }
 
 static void Hook(int shown) {
   g_box_shown = shown != 0;
   if (shown) {
-    // The aGuGu build brought its own translation; there is nothing of ours to put over it.
-    if (g_chinese_rom) TranslateChineseBox();
-    else Translate();
+    Translate();
   } else {
     RestoreChars();
   }

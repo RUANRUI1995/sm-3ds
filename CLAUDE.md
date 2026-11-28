@@ -159,20 +159,22 @@ its upstream release and below the next one.
 - **The bottom screen** (map, status and equipment, save states, controls, options, debug):
   translated by the port itself (`bottom_ui.c`, `ui_draw.c`, `romfs/lang/*.txt`) with a 12 px
   font of its own. This is where the Chinese work lives.
-- **The aGuGu ROM's texts**: its dialogue and its 29 message boxes are in the ROM, and
-  `game_text.c` copies the boxes' tiles out of it (`TranslateChineseBox`). Chinese, but the
-  patch's work, not the port's.
-- **The top screen's screens** (file select, pause, map, intro, HUD, game over, credits):
-  **the ROM's own, and nothing of the port's.** The module that rewrote them in place
-  (`game_text_screens.c`) is gone, not switched off: it needed a VRAM word that nothing on
-  screen was using for every glyph, the SNES has 64 KiB and the game fills them, so a screen
-  with a picture on it either ran out of room or had Chinese drawn over the picture (the pause
-  screen's Samus). Four rounds of fixes only moved the failure between screens.
-  This is also why the aGuGu menus only half come through: the labels that patch redrew as
-  pictures are data and the port shows them, while the words its code composes at run time
-  (item names, the intro's pages) are indexed against a font area the patch repurposed and
-  come out as noise. Reaching parity would mean reimplementing that patch's decoder and font
-  loading in the port -- a porting job, not a repair.
+- **The top screen and the game's own texts**: **the ROM's own, and nothing of the port's.**
+  The module that rewrote the top screen in place (`game_text_screens.c`) is gone, not
+  switched off: it needed a VRAM word that nothing on screen was using for every glyph, the
+  SNES has 64 KiB and the game fills them, so a screen with a picture on it either ran out of
+  room or had Chinese drawn over the picture (the pause screen's Samus). Four rounds of fixes
+  only moved the failure between screens.
+- **The ROM accepted is the retail one only** (`rom_loader.c`, `kRomVariants`). The aGuGu
+  Chinese build was accepted until v1.0.10c's last cut and is not any more: it is the retail
+  ROM with text and graphics replaced in place plus 1 MiB of CJK font, and the menus it
+  assembles with its own code -- item names, the intro's pages -- are indexed here against a
+  font area the patch repurposed, so they arrive as noise. Its pictures came through, which is
+  why it looked half translated rather than broken. Making it read like the patch does would
+  mean reimplementing that patch's decoder and font loading in the port: a porting job, not a
+  repair, and the bottom screen already carries the Chinese.
+  `romfs/lang/zh.txt` has no `[message boxes]` section, so on the retail ROM the in-game
+  message boxes read English, as the game has them.
 
 ### Release notes (shown in the updater)
 

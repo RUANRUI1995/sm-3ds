@@ -10,11 +10,12 @@ Features **full stereoscopic 3D with per-layer depth** and **widescreen gameplay
 **The ROM is not included.** You need your own copy of Super Metroid.
 
 This fork publishes the **Chinese** build of the port: its tags carry the upstream release
-plus a `c` (`v1.0.10c` is upstream v1.0.10 with the Chinese work on top), the bottom screen
-is translated, and the aGuGu Chinese translation ROM is accepted as well as the retail one
-(the top screen follows the ROM: Chinese with aGuGu, English with the retail one; the menus
-the aGuGu patch draws with its own code rather than with ROM pictures come out garbled, since a
-decompiled port runs none of that code).
+plus a `c` (`v1.0.10c` is upstream v1.0.10 with the Chinese work on top), and the bottom
+screen is translated. It runs the retail ROM only. The aGuGu translation is no longer
+accepted: a decompiled port executes the game's own code, and that patch assembles half its
+menus with routines it added, which exist in no decompilation -- the pictures it redrew came
+through, the words its code composed arrived in pieces. The bottom screen carries the
+Chinese instead.
 
 ---
 
@@ -86,11 +87,10 @@ You need a 3DS with custom firmware (e.g. Luma3DS) and FBI or another CIA instal
    | ROM | Size | SHA-1 |
    |---|---|---|
    | Super Metroid (Japan, USA) | 3 MiB | `da957f0d63d14cb441d215462904c4fa8519c613` |
-   | 超级银河战士 v1.0 (aGuGu) | 4 MiB | `0f9e633ca596d3e6cc71a749a358c4cc6b410572` |
 
-   With both files in the folder the Chinese translation is the one that runs.
-   PAL and other patched ROMs are rejected; the game shows an error screen with
-   the expected hashes if no valid ROM is found.
+   PAL ROMs, other patches and translations are rejected, the aGuGu Chinese build among them
+   (it is 4 MiB and hashes differently). The game shows an error screen with the expected
+   hash if no valid ROM is found.
 4. Start "Super Metroid 3DS Port" from the HOME menu. The sound needs your console's DSP firmware
    (`sdmc:/3ds/dspfirm.cdc`, the file other homebrew uses too). If it is missing or damaged the game
    says so and offers to extract it from the console itself (EXTRACT); without it the game runs, silent.

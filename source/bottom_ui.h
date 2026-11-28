@@ -35,7 +35,6 @@ typedef struct {
   const char *rom_sha1;
   bool rom_had_header;
   const char *version;
-  const char *rom_tag;    // what the ROM is, next to its sha1: "" or " (CN)"
 } UiRomInfo;
 
 // Frame pacing (OPTIONS -> FRAMES). The game logic always runs at 60 Hz; this is about drawing.
