@@ -80,18 +80,20 @@ def parse_ttf(path, codes, W, H):
     """{code point: H rows of bits in the cell}, drawing each character at H px.
 
     A pixel font has one bitmap per size, so only the size matters: the glyph is drawn at Hpx
-    and slid so its own top-left lands on the cell's, whatever the font's ascent is."""
+    on the font's baseline, with its own left bearing, and the cell is cut from the em square.
+
+    Sliding each glyph up so its ink starts at the cell's top row (what this did before) put
+    every character that does not fill its box on the line's top edge: 一 rose to the top of
+    the row and 。、… hung from it, which read as punctuation floating above the text. The
+    baseline is the line everything in a row shares, so the cells line up by construction."""
     from PIL import Image, ImageDraw, ImageFont
     font = ImageFont.truetype(path, H)
+    ascent = font.getmetrics()[0]
     out = {}
     for cp in codes:
         ch = chr(cp)
-        bbox = font.getbbox(ch, anchor='la')
-        if bbox is None:
-            continue
-        left, top = bbox[0], bbox[1]
         img = Image.new('L', (W + 16, H + 16), 0)
-        ImageDraw.Draw(img).text((-left, -top), ch, font=font, fill=255, anchor='la')
+        ImageDraw.Draw(img).text((0, ascent), ch, font=font, fill=255, anchor='ls')
         px = img.load()
         out[cp] = [''.join('1' if px[x, y] > 127 else '0' for x in range(W)) for y in range(H)]
     return out

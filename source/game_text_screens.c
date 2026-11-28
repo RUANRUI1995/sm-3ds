@@ -262,7 +262,9 @@ typedef struct {
   uint16_t base;
   int bpp;
   bool used[0x400];         // chars the screen refers to (they are never borrowed)
-  int next;
+  bool blank[0x400];        // chars with no ink at all: the ones safe to draw a glyph into
+  int next;                 // the next blank char
+  int next_used;            // (fallback) the next free char, ink or not
   Tile tiles[kMaxNewTiles];
   int chr[kMaxNewTiles];
   int count;
@@ -282,8 +284,19 @@ static void PoolInit(CharPool *p, uint16_t base, int bpp) {
     if (l->tileAdr != base) continue;
     MarkMapChars(p->used, l->tilemapAdr, 1 + l->tilemapWider + l->tilemapHigher + (l->tilemapWider && l->tilemapHigher));
   }
-  // Never a char whose bytes are a tilemap or the sprites' chars.
+  // A char with ink belongs to some picture even when no tilemap the loop above read names it:
+  // a page the screen is not showing (the map's second one), a tilemap the game queues after
+  // this hook has run (the pause screen's Samus wireframe), a tile set drawn without a map of
+  // its own. Writing a glyph over one of those is how the wireframe turned into a block of
+  // Chinese letters and how the map's button boxes went to noise, so a glyph only ever goes
+  // into a char that is blank, and PoolChar falls back to the old rule when they run out.
   const int words = 4 * bpp;
+  for (int c = 0; c < 0x400; c++) {
+    bool ink = false;
+    for (int w = 0; w < words && !ink; w++) ink = g_shadow[(unsigned)(base + (unsigned)c * words + w) & 0x7fff] != 0;
+    p->blank[c] = !ink;
+  }
+  // Never a char whose bytes are a tilemap or the sprites' chars.
   for (int c = 0; c < 0x400; c++) {
     const unsigned a0 = (unsigned)base + (unsigned)c * words, a1 = a0 + words;
     bool clash = a1 > 0x8000;
@@ -308,14 +321,23 @@ static void PoolReserve(CharPool *p, const Font *f) {
 }
 
 // A char showing `t` (one already handed out if the same), or -1 when the pool is used up.
+// Blank chars first (nothing to lose); when they are gone, any char no tilemap refers to, which
+// is what the port used to do everywhere.
 static int PoolChar(CharPool *p, int lo, int hi, const Tile *t) {
   for (int i = 0; i < p->count; i++)
     if (!memcmp(&p->tiles[i], t, sizeof(*t))) return p->chr[i];
   if (p->count >= kMaxNewTiles) return -1;
+  int c = -1;
   if (p->next < lo) p->next = lo;
-  while (p->next <= hi && p->used[p->next]) p->next++;
-  if (p->next > hi) return -1;
-  const int c = p->next++;
+  while (p->next <= hi && (p->used[p->next] || !p->blank[p->next])) p->next++;
+  if (p->next <= hi) c = p->next++;
+  if (c < 0) {
+    if (p->next_used < lo) p->next_used = lo;
+    while (p->next_used <= hi && p->used[p->next_used]) p->next_used++;
+    if (p->next_used > hi) return -1;
+    c = p->next_used++;
+  }
+  p->used[c] = true;   // handed out: the other scan must not take it again
   p->tiles[p->count] = *t;
   p->chr[p->count++] = c;
   WriteTile(p->base, c, p->bpp, t);
@@ -412,12 +434,14 @@ static bool PutLetter(const TextLayer *L, int row, int col, unsigned code, uint1
       if (!g) return false;
       Tile t[4];
       memset(t, 0, sizeof(t));
-      // The 12x12 cell goes in the middle of the 16x16 one, on the Latin baseline.
+      // The 12x12 cell sits in the 16x16 one on the Latin baseline. Its rows are placed by the
+      // font's baseline now (tools/ui-font-zh/gen.py), so the cell goes up one row: a character
+      // that fills its box keeps the height it had, and 。、… stay at the bottom where they belong.
       for (int y = 0; y < 12; y++) {
         const unsigned bits = (unsigned)g[y * 2] << 8 | g[y * 2 + 1];
         for (int x = 0; x < 12; x++)
           if (bits & (0x8000u >> x)) {
-            const int yy = y + 4, xx = x + 2;
+            const int yy = y + 3, xx = x + 2;
             t[(yy >= 8) * 2 + (xx >= 8)].px[yy & 7][xx & 7] = f->pen;
           }
       }
