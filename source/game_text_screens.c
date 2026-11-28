@@ -416,7 +416,7 @@ static bool PutLetter(const TextLayer *L, int row, int col, unsigned code, uint1
       for (int y = 0; y < 12; y++) {
         const unsigned bits = (unsigned)g[y * 2] << 8 | g[y * 2 + 1];
         for (int x = 0; x < 12; x++)
-          if (bits & (0x800u >> x)) {
+          if (bits & (0x8000u >> x)) {
             const int yy = y + 4, xx = x + 2;
             t[(yy >= 8) * 2 + (xx >= 8)].px[yy & 7][xx & 7] = f->pen;
           }

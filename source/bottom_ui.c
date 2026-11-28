@@ -26,11 +26,15 @@
 #include "sm_warp.h"
 #include "stereo_depth.h"
 #include "ui_draw.h"
+#include "ui_cjk.h"
+#include "ui_font.h"
 #include "updater.h"
 #include "sm_wide.h"
 #include "states_store.h"
 #include "ui_lang.h"
 #include "retro_ach.h"
+
+enum { kWrapLineH = 11 };   // the 12 px Han glyph uses rows 0..10; row 11 is blank
 
 #define SCREEN_W 320
 #define SCREEN_H 240
@@ -1498,7 +1502,7 @@ typedef enum {
 
 enum {
   kOptY0 = 26, kOptY1 = 204,                  // the list's part of the screen; under it the setting's description
-  kOptInfoY = 206, kOptInfoLines = 3, kOptInfoChars = 51,
+  kOptInfoY = 205, kOptInfoLines = 3, kOptInfoChars = 51,   // 3 lines of 11 px, starting at 207
   kOptX = 6, kOptColW = 148, kOptGap = 4,      // two columns of 148 px, 4 apart: up to x 306
   kOptHalfW = (kOptColW - kOptGap) / 2,
   kOptRowH = 30, kOptPitch = 34, kOptHeadH = 16,
@@ -2195,7 +2199,7 @@ static void DrawStatusHelpModal(Surface s) {
         snprintf(para, sizeof(para), text, ModernControls_WeaponKeys(kModernMissile, " + "));
         text = para;
       }
-      y += DrawWrapped(s, 24, y, 47, 6, COL_TEXT, text) * 10 + 2;
+      y += DrawWrapped(s, 24, y, 47, 6, COL_TEXT, text) * kWrapLineH + 2;
     }
     y += 4;
   }
@@ -2237,7 +2241,7 @@ static void DrawReduxHelpModal(Surface s) {
   int y = 70;
   for (int k = 0; k < kReduxMaxPoints && kTabs[g_redux_help_tab].points[k] != kStrCount; k++) {
     UiFillRect(s, 16, y + 2, 3, 3, COL_DIM);
-    y += DrawWrapped(s, 24, y, 47, 4, COL_TEXT, Tr(kTabs[g_redux_help_tab].points[k])) * 10 + 4;
+    y += DrawWrapped(s, 24, y, 47, 4, COL_TEXT, Tr(kTabs[g_redux_help_tab].points[k])) * kWrapLineH + 4;
   }
   UiDrawBoxLabel(s, StatusHelpCloseRect(), COL_BOX, COL_BOX_EDGE, COL_TEXT, Pressed(StatusHelpCloseRect()), Tr(kStrClose));
 }
@@ -2975,24 +2979,41 @@ static void ClipText(char *dst, size_t size, const char *src, int chars) {
   dst[n] = 0;
 }
 
-// `text` on up to `lines` lines of `chars` characters, broken at spaces, 10 px apart.
-// Returns the lines used.
+// `text` on up to `lines` lines, each at most `chars` Latin cells wide, broken at spaces
+// (or between Han characters when there is no space), 11 px apart. Returns the lines used.
+// Width has to be measured in pixels: a Han glyph is two Latin cells wide, and Chinese
+// text has no spaces, so counting UTF-8 code points let a translation run off the screen.
 static int DrawWrapped(Surface s, int x, int y, int chars, int lines, uint32_t col, const char *text) {
+  const int width = chars * kUiAdvance;
   int line = 0;
   for (; line < lines && *text; line++) {
-    int n = 0, cut = 0;
-    size_t at = 0, cut_at = 0;
-    while (text[at] && n < chars) {
-      size_t len = 1;
-      while (text[at + len] && (text[at + len] & 0xC0) == 0x80) len++;
-      at += len, n++;
-      if (text[at] == ' ' || !text[at]) cut = n, cut_at = at;
+    const char *start = text, *space = NULL;
+    int w = 0;
+    while (*text) {
+      const char *p = text, *next = p + 1;
+      while ((*next & 0xC0) == 0x80) next++;   // UTF-8 continuation bytes
+      unsigned cp = (unsigned char)*p;
+      if ((cp & 0xE0) == 0xC0) cp = ((cp & 0x1F) << 6) | ((unsigned char)p[1] & 0x3F);
+      else if ((cp & 0xF0) == 0xE0)
+        cp = ((cp & 0x0F) << 12) | (((unsigned char)p[1] & 0x3F) << 6) | ((unsigned char)p[2] & 0x3F);
+      const int cw = cp > 0xFF ? kUiCjkAdvance : kUiAdvance;
+      if (w + cw > width) { text = p; break; }
+      w += cw;
+      if (*p == ' ') space = p;
+      text = next;
     }
-    if (!text[at] || !cut) cut_at = at;
-    char buf[160];
-    snprintf(buf, sizeof(buf), "%.*s", (int)cut_at, text);
-    UiDrawText(s, x, y + line * 10, 1, col, buf);
-    text += cut_at;
+    const char *end = text;
+    if (*text && space && space > start) {
+      end = space;                 // break at the last space that fits
+      text = space + 1;
+    }
+    while (end > start && end[-1] == ' ') end--;
+    char buf[192];
+    size_t n = (size_t)(end - start);
+    if (n >= sizeof(buf)) n = sizeof(buf) - 1;
+    memcpy(buf, start, n);
+    buf[n] = 0;
+    UiDrawText(s, x, y + line * kWrapLineH, 1, col, buf);
     while (*text == ' ') text++;
   }
   return line;
@@ -3968,7 +3989,7 @@ bool BottomUi_DrawTopPromptInto(uint32_t *px, int *w, int *h) {
     UiDrawText(s, kX, y, 1, on ? COL_GOOD : COL_TEXT, on ? ">" : " ");
     UiDrawText(s, kX + 10, y, 1, on ? COL_GOOD : COL_TEXT, Tr(kRows[i].name));
     y += 10;
-    y += DrawWrapped(s, kX + 10, y, kChars, 2, kRows[i].note_col, Tr(kRows[i].note)) * 10 + 4;
+    y += DrawWrapped(s, kX + 10, y, kChars, 2, kRows[i].note_col, Tr(kRows[i].note)) * kWrapLineH + 4;
   }
   UiDrawText(s, kX, y + 2, 1, COL_DIM, Tr(kStrIntroSkipKeys));
   *h = y + 14;
