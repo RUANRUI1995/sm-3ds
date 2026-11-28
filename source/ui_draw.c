@@ -1,6 +1,7 @@
 #include "ui_draw.h"
 
 #include "ui_cjk.h"
+#include "ui_cjk_8.h"
 #include "ui_font.h"
 
 #include <stdarg.h>
@@ -130,6 +131,16 @@ const uint8_t *UiCjk_Glyph(uint32_t cp) {
     const int mid = (lo + hi) / 2;
     if (kUiCjkCode[mid] == cp) return kUiCjkBits[mid];
     if (kUiCjkCode[mid] < cp) lo = mid + 1; else hi = mid - 1;
+  }
+  return NULL;
+}
+
+const uint8_t *UiCjk8_Glyph(uint32_t cp) {
+  int lo = 0, hi = kUiCjk8Count - 1;
+  while (lo <= hi) {
+    const int mid = (lo + hi) / 2;
+    if (kUiCjk8Code[mid] == cp) return kUiCjk8Bits[mid];
+    if (kUiCjk8Code[mid] < cp) lo = mid + 1; else hi = mid - 1;
   }
   return NULL;
 }

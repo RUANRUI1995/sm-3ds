@@ -1,8 +1,9 @@
 # 简体中文（Chinese, Simplified）
 #
 # 只翻译玩家看得到的东西：DEBUG 页签、调试工具和只有 DEBUG_TOOLS 版本才有的部分
-# 保持英文。字库是 12x12 的像素汉字（source/ui_cjk_12.c），由 tools/ui-font-zh/gen.py
-# 从 fusion-pixel-font（SIL OFL 1.1）里取字生成：改了这个文件里用到的字，必须重跑它。
+# 保持英文。字库有两套：下屏和游戏的 16 像素菜单用 12x12（source/ui_cjk_12.c），
+# 游戏的 8 像素小字用 8x8（source/ui_cjk_8.c），都由 tools/ui-font-zh/gen.py 从
+# fusion-pixel-font（SIL OFL 1.1）里取字生成：改了这个文件里用到的字，必须重跑它。
 #
 # 宽度：下屏不换行，一条译文必须和英文占的地方差不多宽（tools/ui-font-zh 里的
 # check-widths.py 会算）。12 像素一个字，比英文的 6 像素一个字宽一倍。
@@ -286,3 +287,138 @@ MAR = 玛
 TOU = 图
 CER = 塞
 DBG = 调
+
+[options]
+# 游戏自己的画面：端口在 VRAM 里找到英文，再用游戏的字重画。译文要和英文占差不多的地方，
+# 16 像素的菜单里一个汉字占两列，8 像素的小字里占一列。
+OPTION MODE = 选项模式
+START GAME = 开始游戏
+CONTROLLER SETTING MODE = 按键设置
+SPECIAL SETTING MODE = 特殊设置
+SHOT = 射击
+JUMP = 跳跃
+DASH = 冲刺
+ITEM SELECT = 选择道具
+ITEM CANCEL = 取消道具
+ANGLE UP = 向上瞄准
+ANGLE DOWN = 向下瞄准
+RESET TO DEFAULT = 恢复默认
+END = 结束
+ICON CANCEL = 取消图标
+AUTO = 自动
+MANUAL = 手动
+MOON WALK = 月球漫步
+ON = 开
+OFF = 关
+SHOT HOLD = 按住射击
+SELECT = 选择
+CANCEL = 取消
+CURSOR = 光标
+OR = 或
+MODE = 模式
+CHANGE = 更改
+LANGUAGE = 语言
+CLASSIC = 经典
+MODERN = 现代
+SHOT / BOMB = 射击/炸弹
+MORPH BALL = 变形球
+AIM = 瞄准
+MISSILE = 导弹
+POWER BOMB = 强力炸弹
+GRAPPLING BEAM = 抓索光束
+X-RAY SCOPE = X 光线
+MISSILE / SUPER = 导弹/超级
+
+[file select]
+SAMUS DATA = 萨姆斯记录
+DATA COPY MODE = 复制模式
+DATA CLEAR MODE = 删除模式
+YES = 是
+NO = 否
+NO DATA = 无记录
+DATA COPY = 复制记录
+DATA CLEAR = 删除记录
+EXIT = 退出
+COPY WHICH DATA? = 复制哪份记录？
+COPY (SAMUS #) TO WHERE? = 把（萨姆斯 #）复制到哪？
+COPY (SAMUS #) TO (SAMUS #). = 把（萨姆斯 #）复制到（萨姆斯 #）。
+IS THIS OK? = 确定吗？
+COPY COMPLETED. = 复制完成。
+CLEAR WHICH DATA? = 删除哪份记录？
+CLEAR (SAMUS #). = 删除（萨姆斯 #）。
+DATA CLEARED... = 记录已删除……
+ENERGY = 能量
+TIME = 时间
+
+[intro]
+THE LAST METROID IS IN CAPTIVITY. THE GALAXY IS AT PEACE... = 最后的密特罗德被囚禁，银河迎来了和平……
+I FIRST BATTLED THE METROIDS ON PLANET ZEBES. IT WAS THERE THAT I FOILED THE PLANS OF THE SPACE PIRATE LEADER MOTHER BRAIN TO USE THE CREATURES TO ATTACK GALACTIC CIVILIZATION... = 我第一次与密特罗德交战是在泽贝斯星。就是在那里，我挫败了宇宙海盗首领母脑利用这些生物进攻银河文明的阴谋……
+I NEXT FOUGHT THE METROIDS ON THEIR HOMEWORLD, SR388. I COMPLETELY ERADICATED THEM EXCEPT FOR A LARVA, WHICH AFTER HATCHING FOLLOWED ME LIKE A CONFUSED CHILD... = 之后，我在它们的母星 SR388 上与密特罗德作战。我几乎将它们全部消灭，只剩下一只幼体。它孵化后像迷路的孩子一样跟着我……
+I PERSONALLY DELIVERED IT TO THE GALACTIC RESEARCH STATION AT CERES SO SCIENTISTS COULD STUDY ITS ENERGY PRODUCING QUALITIES... = 我亲自把它送到塞雷斯的银河研究所，让科学家研究它产生能量的能力……
+THE SCIENTISTS' FINDINGS WERE ASTOUNDING! THEY DISCOVERED THAT THE POWERS OF THE METROID MIGHT BE HARNESSED FOR THE GOOD OF CIVILIZATION! = 科学家的发现令人震惊！他们发现密特罗德的力量可以为文明造福！
+SATISFIED THAT ALL WAS WELL, I LEFT THE STATION TO SEEK A NEW BOUNTY TO HUNT. BUT, I HAD HARDLY GONE BEYOND THE ASTEROID BELT WHEN I PICKED UP A DISTRESS SIGNAL! = 确认一切安好后，我离开空间站去寻找新的赏金。可我刚穿过小行星带，就收到了求救信号！
+CERES STATION WAS UNDER ATTACK!! = 塞雷斯空间站遭到袭击！！
+
+[pause]
+VARIA SUIT = 瓦利亚服
+GRAVITY SUIT = 重力服
+MORPHING BALL = 变形球
+BOMBS = 炸弹
+SPRING BALL = 弹簧球
+SCREW ATTACK = 旋转攻击
+HI-JUMP BOOTS = 高跳靴
+SPACE JUMP = 太空跳
+SPEED BOOSTER = 加速装置
+CHARGE = 蓄力
+ICE = 冰束
+WAVE = 波动
+SPAZER = 散射
+PLASMA = 等离子
+HYPER = 究极
+RESERVE TANK = 能量罐
+BEAM = 光束
+SUIT = 装甲
+MISC. = 其他
+BOOTS = 腿部
+MAP = 地图
+EXIT = 退出
+WRECKED SHIP = 残破飞船
+
+[game over]
+YES = 是
+N O = 否
+FIND THE METROID LARVA! = 找到密特罗德幼体！
+TRY AGAIN ? = 再试一次？
+(RETURN TO GAME) = （返回游戏）
+(GO TO TITLE) = （回到标题）
+
+[ending]
+SUPER METROID STAFF = 超级银河战士制作组
+EXECUTIVE PRODUCER = 执行制作人
+PRODUCER = 制作人
+DIRECTOR = 导演
+BACK GROUND DESIGNERS = 背景设计
+OBJECT DESIGNERS = 道具设计
+SAMUS ORIGINAL DESIGNER = 萨姆斯原创设计
+SAMUS DESIGNER = 萨姆斯设计
+PROGRAM DIRECTOR = 程序总监
+SPECIAL THANKS TO = 特别鸣谢
+SYSTEM COORDINATOR = 系统统筹
+SYSTEM PROGRAMMER = 系统程序
+SAMUS PROGRAMMER = 萨姆斯程序
+EVENT PROGRAMMER = 事件程序
+ENEMY PROGRAMMER = 敌人程序
+MAP PROGRAMMER = 地图程序
+ASSISTANT PROGRAMMER = 助理程序
+COORDINATORS = 统筹
+PRINTED ART WORK = 插画
+SOUND PROGRAM = 音效程序
+AND SOUND EFFECTS = 及音效
+MUSIC COMPOSERS = 作曲
+GENERAL MANAGER = 总经理
+YOUR RATE FOR = 你的道具
+COLLECTING ITEMS IS = 收集率是
+SEE YOU NEXT MISSION = 下次任务再见
+
+[hud]
+ENERGY = 能量

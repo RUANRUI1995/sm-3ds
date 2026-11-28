@@ -24,6 +24,8 @@
 #include "src/sm_rtl.h"
 #include "src/snes/ppu.h"
 #include "src/snes/snes.h"
+#include "ui_cjk.h"
+#include "ui_cjk_8.h"
 #include "ui_lang.h"
 
 enum { kVramWords = 0x8000 };
@@ -253,7 +255,9 @@ static void AddMark(const Font *f, Tile t[2], Mark m) {
 
 // ---- Chars handed out this frame ------------------------------------------------------------
 
-enum { kMaxNewTiles = 160 };
+// A Chinese letter in a 16 px cell is a 2x2 block of chars, four new tiles instead of one;
+// a whole menu of them needs more room than the accents did.
+enum { kMaxNewTiles = 512 };
 typedef struct {
   uint16_t base;
   int bpp;
@@ -347,9 +351,21 @@ static unsigned NextCode(const char **s) {
   return p[0];
 }
 
-static int Utf8Len(const char *s) {
+// Chinese comes from the port's own glyph tables: 12x12 for the 16 px menus (two chars across,
+// two down), 8x8 for the 8 px text (one char, one column). The game has no Chinese letters of
+// its own, so these are written into chars the screen is not using, like the accents are.
+// From U+2000 on: CJK punctuation (，。……) as well as the characters themselves.
+static bool IsCjk(unsigned code) { return code >= 0x2000; }
+
+// Columns a letter takes. In a 16 px cell a 12 px Chinese glyph sits in a 2x2 block of chars,
+// so it needs the next column too; in an 8 px cell it is one char, like a Latin letter.
+static int LetterCols(const Font *f, unsigned code) {
+  return f->h == 2 && IsCjk(code) && UiCjk_Glyph(code) ? 2 : 1;
+}
+
+static int TextCols(const Font *f, const char *text) {
   int n = 0;
-  while (*s) NextCode(&s), n++;
+  while (*text) n += LetterCols(f, NextCode(&text));
   return n;
 }
 
@@ -388,6 +404,42 @@ static bool PutLetter(const TextLayer *L, int row, int col, unsigned code, uint1
   const Font *f = L->font;
   if (code == ' ') {
     for (int k = 0; k < f->h; k++) Want((uint16_t)(L->map + (row + k) * 32 + col), (uint16_t)(attr | f->fill));
+    return true;
+  }
+  if (IsCjk(code)) {
+    if (f->h == 2) {
+      const uint8_t *g = UiCjk_Glyph(code);
+      if (!g) return false;
+      Tile t[4];
+      memset(t, 0, sizeof(t));
+      // The 12x12 cell goes in the middle of the 16x16 one, on the Latin baseline.
+      for (int y = 0; y < 12; y++) {
+        const unsigned bits = (unsigned)g[y * 2] << 8 | g[y * 2 + 1];
+        for (int x = 0; x < 12; x++)
+          if (bits & (0x800u >> x)) {
+            const int yy = y + 4, xx = x + 2;
+            t[(yy >= 8) * 2 + (xx >= 8)].px[yy & 7][xx & 7] = f->pen;
+          }
+      }
+      int chr[4] = { -1, -1, -1, -1 };
+      for (int k = 0; k < 4; k++) chr[k] = PoolChar(L->pool, f->pool_lo, f->pool_hi, &t[k]);
+      if (chr[0] < 0 || chr[1] < 0 || chr[2] < 0 || chr[3] < 0) return false;
+      Want((uint16_t)(L->map + row * 32 + col), (uint16_t)(attr | chr[0]));
+      Want((uint16_t)(L->map + row * 32 + col + 1), (uint16_t)(attr | chr[1]));
+      Want((uint16_t)(L->map + (row + 1) * 32 + col), (uint16_t)(attr | chr[2]));
+      Want((uint16_t)(L->map + (row + 1) * 32 + col + 1), (uint16_t)(attr | chr[3]));
+      return true;
+    }
+    const uint8_t *g = UiCjk8_Glyph(code);
+    if (!g) return false;
+    Tile t;
+    memset(&t, 0, sizeof(t));
+    for (int y = 0; y < 8; y++)
+      for (int x = 0; x < 8; x++)
+        if (g[y] & (0x80u >> x)) t.px[y][x] = f->pen;
+    const int c = PoolChar(L->pool, f->pool_lo, f->pool_hi, &t);
+    if (c < 0) return false;
+    Want((uint16_t)(L->map + row * 32 + col), (uint16_t)(attr | c));
     return true;
   }
   // ¿ and ¡: ? and ! turned round.
@@ -436,16 +488,23 @@ static void PutPhrase(const TextLayer *L, int row, int col, int en_len, const Ph
   for (int x = col; x < end; x++)
     for (int k = 0; k < f->h; k++)
       Want((uint16_t)(L->map + (row + k) * 32 + x), (uint16_t)((Cell(L, row + k, x) & 0xfc00) | f->fill));
-  const int n = Utf8Len(tr);
+  const int n = TextCols(f, tr);
   // A title (the top rows) stays centred; the same words in a list keep their column.
   const bool centred = ((p->flags & kCentre) && row <= 2) || (p->flags & kMiddle);
   int x = centred ? col + (en_len - n) / 2 : col;
   while (x < col && (x < 0 || !BlankCell(L, row, x))) x++;   // never over something else
-  for (const char *s = tr; *s && x < 32; x++) {
+  for (const char *s = tr; *s && x < 32;) {
     unsigned code = NextCode(&s);
     if (code == '#') code = *wild ? *wild++ : ' ';
-    if ((x < col || x >= end) && !BlankCell(L, row, x)) break;
+    const int w = LetterCols(f, code);
+    if (x + w > 32) break;
+    // Outside the English letters' room write only into blank cells: never over something else.
+    bool stop = false;
+    if (x < col || x + w > end)
+      for (int k = 0; k < w; k++) stop |= !BlankCell(L, row, x + k);
+    if (stop) break;
     if (!PutLetter(L, row, x, code, attr)) PutLetter(L, row, x, ' ', attr);
+    x += w;
   }
 }
 
@@ -534,8 +593,19 @@ static void PutLabel(uint16_t base, int bpp, const uint16_t *chars, int n, const
   memset(px, 0, sizeof(px));
   int w = 0;
   for (const char *s = text; *s;) {
+    const unsigned code = NextCode(&s);
+    if (IsCjk(code)) {
+      const uint8_t *g = UiCjk8_Glyph(code);
+      if (w + 8 > kMaxW) break;
+      if (g)
+        for (int y = 0; y < 8; y++)
+          for (int x = 0; x < 8; x++)
+            if (g[y] & (0x80u >> x)) px[y][w + x] = pen;
+      w += 8;
+      continue;
+    }
     unsigned base_code;
-    const Mark m = MarkOf(NextCode(&s), &base_code);
+    const Mark m = MarkOf(code, &base_code);
     const TinyGlyph *g = base_code == ' ' ? NULL : TinyFind(base_code);
     const int gw = g ? (int)strlen(g->rows[0]) : 2;
     if (w + gw > kMaxW) break;
@@ -607,8 +677,20 @@ typedef struct {
 static int TinyText(const char *text, int rows, uint8_t px[8][128], int y0, uint8_t pen) {
   int w = 0;
   for (const char *s = text; *s;) {
+    const unsigned code = NextCode(&s);
+    if (IsCjk(code)) {
+      // The 8 px glyph fills its tile; the tiny font's 5 or 6 rows would cut it in half.
+      const uint8_t *g = UiCjk8_Glyph(code);
+      if (w + 8 > 128) break;
+      if (g)
+        for (int y = 0; y < 8; y++)
+          for (int x = 0; x < 8; x++)
+            if (g[y] & (0x80u >> x)) px[y][w + x] = pen;
+      w += 8;
+      continue;
+    }
     unsigned base_code;
-    const Mark m = MarkOf(NextCode(&s), &base_code);
+    const Mark m = MarkOf(code, &base_code);
     const TinyGlyph *g = base_code == ' ' ? NULL : TinyFind(base_code);
     const int gw = g ? (int)strlen(g->rows[0]) : 2;
     if (w + gw > 128) break;   // the width returned stays within px
@@ -803,9 +885,12 @@ static void ClearCells(const TextLayer *L, int row, int col0, int col1) {
 // Writes `text` from (row, col) on, in palette `pal` (kPalBright / kPalDim).
 static void PutText(const TextLayer *L, int row, int col, const char *text, uint16_t pal) {
   const uint16_t attr = (uint16_t)((Cell(L, row, col) & 0x3c00 & ~kPalMask) | pal);
-  for (const char *s = text; *s && col < 32; col++) {
+  for (const char *s = text; *s && col < 32;) {
     const unsigned code = NextCode(&s);
+    const int w = LetterCols(L->font, code);
+    if (col + w > 32) break;
     if (!PutLetter(L, row, col, code, attr)) PutLetter(L, row, col, ' ', attr);
+    col += w;
   }
 }
 
@@ -1032,7 +1117,7 @@ static bool PageMatch(const char *typed, const char *en) {
 }
 
 // Splits `tr` (its first `shown` letters) into lines of `width`: line starts in starts[].
-static int WrapLines(const char *tr, int width, const char *starts[16], int lens[16]) {
+static int WrapLines(const Font *f, const char *tr, int width, const char *starts[16], int lens[16]) {
   int lines = 0;
   const char *s = tr;
   while (*s && lines < 16) {
@@ -1051,7 +1136,7 @@ static int WrapLines(const char *tr, int width, const char *starts[16], int lens
         if (next != '!' && next != '?' && next != ':' && next != ';') last_break = p;
       }
       p = q;
-      n++;
+      n += LetterCols(f, c);   // Chinese takes two columns in a 16 px line
     }
     const char *end = (*p && last_break) ? last_break : p;
     starts[lines] = line;
@@ -1155,28 +1240,30 @@ static void TranslatePages(const TextLayer *L, int row0, int row1, const char *s
   const int step = second_row > first_row ? second_row - first_row : f->h + 1;
   const char *starts[16];
   int lens[16];
-  const int lines = WrapLines(tr, page->width, starts, lens);
+  const int lines = WrapLines(f, tr, page->width, starts, lens);
   // The fade-in tail: the English letters at the end whose colour differs from the page's steady one
   // (the first letter's, long since faded in).
   const int steady = 0;
   int tail = 0;
   while (tail < cells && cell_attr[cells - 1 - tail] != cell_attr[steady]) tail++;
-  int k = 0, last_row = -1, last_col = 0, last_full = 0;
+  int k = 0, last_row = -1, last_col = 0, last_w = 1, last_full = 0;
   for (int l = 0; l < lines && k < shown; l++) {
     const int r = first_row + l * step;
     if (r + f->h - 1 > row1) break;
     const char *q = starts[l];
+    int x = first_col;
     for (int i = 0; i < lens[l] && k < shown; i++) {
       const unsigned c = NextCode(&q);
-      if (c == ' ') continue;
-      const int x = first_col + i;
-      if (x >= 32) break;
+      const int w = LetterCols(f, c);
+      if (x + w > 32) break;
+      if (c == ' ') { x += w; continue; }
       // The colour: the newest letters fade in, so the last ones shown take the colours of the
       // English page's last ones, in order; every other letter has the colour the rest of the page has.
       const int from_end = shown - 1 - k;
       const uint16_t attr = from_end < tail ? cell_attr[cells - 1 - from_end] : cell_attr[steady];
       if (!PutLetter(L, r, x, c, attr)) PutLetter(L, r, x, ' ', attr);
-      last_row = r, last_col = x;
+      last_row = r, last_col = x, last_w = w;
+      x += w;
       k++;
       last_full = i + 1 >= lens[l] || k >= shown && RestIsSpaces(q);
     }
@@ -1187,7 +1274,7 @@ static void TranslatePages(const TextLayer *L, int row0, int row1, const char *s
   const int row_lo = first_row, row_hi = cell_row[cells - 1] + step;
   if (last_row < 0) MoveCursorSprite(L, row_lo, row_hi, first_row, first_col);
   else if (last_full) MoveCursorSprite(L, row_lo, row_hi, last_row + step, first_col);
-  else MoveCursorSprite(L, row_lo, row_hi, last_row, last_col + 1);
+  else MoveCursorSprite(L, row_lo, row_hi, last_row, last_col + last_w);
 }
 
 // The story font: 8 px letters outlined in colour 3 (A at 0, 0-9 at 0x1a, then . , ' : !).
