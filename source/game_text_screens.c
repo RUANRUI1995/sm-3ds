@@ -32,23 +32,33 @@ enum { kVramWords = 0x8000 };
 
 static uint16_t g_shadow[kVramWords];
 
-// Words this port wrote itself (glyph tiles). g_shadow is a snapshot taken at start-up and after
-// a screen the port does not touch, so anything the game rewrites every frame -- the pause
-// screen's Samus wireframe is one -- is not in it. Judging "is this char blank?" by the snapshot
-// found exactly those chars empty and drew Chinese over them, which is how the wireframe came out
-// as a block of characters; the live VRAM has them, so the check reads that instead. These marks
-// take our own glyphs back out of the count, otherwise a char used last frame would look inked
-// and the pool would walk off the end of the base every frame.
-static uint8_t g_mine_word[kVramWords / 8];
+// Words this port has overwritten, what the word held before that, and what this port left there.
+//
+// g_shadow is a snapshot from start-up, so it is not "what the game has on screen": giving a
+// borrowed word back from it painted the title screen's tiles over the map in the middle of a
+// game. A word is put back to the value this port found in it instead -- its own original, read
+// from the live VRAM at the moment it is first overwritten.
+//
+// The last value written tells a glyph of ours from the game's picture: equal, the word is still
+// ours and counts as blank (the pool reuses it instead of walking off the end of the base every
+// frame); different, the game has drawn there since and owns the word again.
+static uint16_t g_orig[kVramWords];   // what the word held before this port took it
+static uint16_t g_last[kVramWords];   // what this port wrote into it
+static uint8_t g_taken[kVramWords / 8];
 
-static bool MineWord(uint16_t adr) {
+static bool Taken(uint16_t adr) {
   adr &= 0x7fff;
-  return ((g_mine_word[adr >> 3] >> (adr & 7)) & 1) != 0;
+  return ((g_taken[adr >> 3] >> (adr & 7)) & 1) != 0;
 }
 
-static void MarkMine(uint16_t adr) {
+static void Take(uint16_t adr) {
   adr &= 0x7fff;
-  g_mine_word[adr >> 3] |= (uint8_t)(1 << (adr & 7));
+  g_taken[adr >> 3] |= (uint8_t)(1 << (adr & 7));
+}
+
+static void Release(uint16_t adr) {
+  adr &= 0x7fff;
+  g_taken[adr >> 3] &= (uint8_t)~(1 << (adr & 7));
 }
 
 static Ppu *ThePpu(void) { return g_snes ? g_snes->ppu : NULL; }
@@ -82,15 +92,35 @@ static void Put(Ppu *ppu, uint16_t adr, uint16_t v) {
   if (g_ppu_vram_dirty) g_ppu_vram_dirty[adr >> 3] = 1;
 }
 
+// Still this port's word: taken, and holding exactly what this port left in it.
+static bool Ours(const Ppu *ppu, uint16_t adr) {
+  adr &= 0x7fff;
+  return Taken(adr) && g_last[adr] == ppu->vram[adr];
+}
+
 static void Commit(void) {
   Ppu *ppu = ThePpu();
   if (!ppu) return;
-  for (int i = 0; i < g_prev_count; i++)
-    if (!Marked(g_prev_adr[i])) Put(ppu, g_prev_adr[i], g_shadow[g_prev_adr[i]]);
+  for (int i = 0; i < g_prev_count; i++) {
+    const uint16_t adr = g_prev_adr[i];
+    if (Marked(adr)) continue;                 // wanted again this frame: leave it as it is
+    // Give back what this port found in the word, and only while the word still holds our glyph.
+    // The game may have drawn over it since (the wireframe's tiles land in words the pool had
+    // borrowed); restoring then would put an older picture on top of the newer one.
+    if (Ours(ppu, adr)) Put(ppu, adr, g_orig[adr]);
+    Release(adr);
+  }
   for (int i = 0; i < g_mod_count; i++) {
-    Put(ppu, g_mod_adr[i], g_mod_val[i]);
-    g_prev_adr[i] = g_mod_adr[i];
-    g_marked[g_mod_adr[i] >> 3] = 0;
+    const uint16_t adr = g_mod_adr[i];
+    const uint16_t v = g_mod_val[i];
+    if (!Taken(adr)) {
+      g_orig[adr] = ppu->vram[adr];            // first time: remember what this is covering
+      Take(adr);
+    }
+    Put(ppu, adr, v);
+    g_last[adr] = v;
+    g_prev_adr[i] = adr;
+    g_marked[adr >> 3] = 0;
   }
   g_prev_count = g_mod_count;
   g_mod_count = 0;
@@ -123,12 +153,9 @@ static void WriteTile(uint16_t base, int c, int bpp, const Tile *t) {
       p1 |= (uint16_t)((v >> 2 & 1) << k | (v >> 3 & 1) << (k + 8));
     }
     Want((uint16_t)(a + y), p0);
-    MarkMine((uint16_t)(a + y));
-    if (bpp == 4) {
-      Want((uint16_t)(a + 8 + y), p1);
-      MarkMine((uint16_t)(a + 8 + y));
-    }
+    if (bpp == 4) Want((uint16_t)(a + 8 + y), p1);
   }
+  // Ownership and the value to give back are recorded in Commit, where the word is overwritten.
 }
 
 // Pixels from strings: '.' is 0, a hex digit that colour.
@@ -287,7 +314,6 @@ typedef struct {
   bool used[0x400];         // chars the screen refers to (they are never borrowed)
   bool blank[0x400];        // chars with no ink at all: the ones safe to draw a glyph into
   int next;                 // the next blank char
-  int next_used;            // (fallback) the next free char, ink or not
   Tile tiles[kMaxNewTiles];
   int chr[kMaxNewTiles];
   int count;
@@ -310,15 +336,15 @@ static void PoolInit(CharPool *p, uint16_t base, int bpp) {
   // A char with ink belongs to some picture even when no tilemap the loop above read names it:
   // a page the screen is not showing (the map's second one), a tile set drawn without a map of
   // its own. Writing a glyph over one of those is how the map's button boxes went to noise, so a
-  // glyph only ever goes into a char that is blank, and PoolChar falls back to the old rule when
-  // they run out. The ink is read from the live VRAM rather than from g_shadow: the snapshot is
-  // why the pause screen's Samus wireframe was never recognised as a picture at all.
+  // glyph only ever goes into a char that is blank and no tilemap refers to. The ink is read from
+  // the live VRAM rather than from g_shadow: the snapshot is why the pause screen's Samus
+  // wireframe was never recognised as a picture at all.
   const int words = 4 * bpp;
   for (int c = 0; c < 0x400; c++) {
     bool ink = false;
     for (int w = 0; w < words && !ink; w++) {
       const uint16_t a = (uint16_t)(base + (unsigned)c * words + w);
-      ink = ppu->vram[a & 0x7fff] != 0 && !MineWord(a);
+      ink = ppu->vram[a & 0x7fff] != 0 && !Ours(ppu, a);
     }
     p->blank[c] = !ink;
   }
@@ -347,22 +373,17 @@ static void PoolReserve(CharPool *p, const Font *f) {
 }
 
 // A char showing `t` (one already handed out if the same), or -1 when the pool is used up.
-// Blank chars first (nothing to lose); when they are gone, any char no tilemap refers to, which
-// is what the port used to do everywhere.
+// Only a char that is blank and that no tilemap refers to: a screen with a picture on it (the
+// pause screen's Samus, the map) has no room left over, and taking one of its chars puts a glyph
+// in the middle of the drawing. Running out means the phrase stays in English.
 static int PoolChar(CharPool *p, int lo, int hi, const Tile *t) {
   for (int i = 0; i < p->count; i++)
     if (!memcmp(&p->tiles[i], t, sizeof(*t))) return p->chr[i];
   if (p->count >= kMaxNewTiles) return -1;
-  int c = -1;
   if (p->next < lo) p->next = lo;
   while (p->next <= hi && (p->used[p->next] || !p->blank[p->next])) p->next++;
-  if (p->next <= hi) c = p->next++;
-  if (c < 0) {
-    if (p->next_used < lo) p->next_used = lo;
-    while (p->next_used <= hi && p->used[p->next_used]) p->next_used++;
-    if (p->next_used > hi) return -1;
-    c = p->next_used++;
-  }
+  if (p->next > hi) return -1;
+  const int c = p->next++;
   p->used[c] = true;   // handed out: the other scan must not take it again
   p->tiles[p->count] = *t;
   p->chr[p->count++] = c;
@@ -1789,12 +1810,17 @@ void GameTextScreens_Init(void) {
 void GameTextScreens_PutBack(void) {
   Ppu *ppu = ThePpu();
   if (!ppu) return;
-  for (int i = 0; i < g_prev_count; i++) Put(ppu, g_prev_adr[i], g_shadow[g_prev_adr[i]]);
+  for (int i = 0; i < g_prev_count; i++) {
+    const uint16_t adr = g_prev_adr[i];
+    if (Ours(ppu, adr)) Put(ppu, adr, g_orig[adr]);
+    Release(adr);
+  }
   g_prev_count = 0;
 }
 
 void GameTextScreens_Forget(void) {
   Ppu *ppu = ThePpu();
   if (ppu) memcpy(g_shadow, ppu->vram, sizeof(g_shadow));
+  for (int i = 0; i < g_prev_count; i++) Release(g_prev_adr[i]);
   g_prev_count = 0;
 }
