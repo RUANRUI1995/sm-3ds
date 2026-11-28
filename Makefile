@@ -175,6 +175,14 @@ else
   APP_IS_BETA := 0
   APP_VERSION_LABEL := $(VERSION)
 endif
+# A tag is cut again whenever a fix lands under the same version, so the number alone does not say
+# which build is on the card: two CI runs of vX.Y.Zc differ, and the frontend shows only the label.
+# The commit is appended to what the frontend prints (never to APP_VERSION, which the updater
+# compares and the file names use). Builds without a checkout keep the plain number.
+GIT_HASH := $(shell git rev-parse --short=7 HEAD 2>/dev/null)
+ifneq ($(strip $(GIT_HASH)),)
+  APP_VERSION_LABEL := $(APP_VERSION_LABEL) $(GIT_HASH)
+endif
 VERSION_H := $(BUILD)/version.h
 VERSION_H_TEXT := \#pragma once\n\#define APP_TITLE "$(APP_TITLE)"\n\#define APP_AUTHOR "$(APP_AUTHOR)"\n\#define APP_VERSION "$(VERSION)"\n\#define APP_IS_BETA $(APP_IS_BETA)\n\#define APP_VERSION_LABEL "$(APP_VERSION_LABEL)"\n
 $(shell mkdir -p $(BUILD) && printf '$(VERSION_H_TEXT)' > $(VERSION_H).tmp && \

@@ -1782,6 +1782,19 @@ static void HudScreen(void) {
 
 // ---- The hook ---------------------------------------------------------------------------------
 
+// What the hook is with the screens off: the control-scheme list and nothing else. A hook of its
+// own rather than a flag inside Hook, so that a wrong flag cannot put a translated word back on the
+// game's screen: the code that draws one is not reachable from here at all. WriteTile queues into
+// Commit, so the list still needs it.
+static void HookOptions(void) {
+  if (!ThePpu()) return;
+  if (!g_rtl_controls_menu || !g_rtl_controls_row_shown ||
+      game_options_screen_index < 5 || game_options_screen_index > 7)
+    return;
+  OptionsScreen();
+  Commit();
+}
+
 static void Hook(void) {
   if (!ThePpu()) return;
   // CONTROLLER SETTING MODE's list is the port's own (sm_rtl.h), so it is still drawn here: it
@@ -1852,7 +1865,9 @@ void GameTextScreens_Init(void) {
   // The reference below is behind the flag so the list's code stays compiled and callable, and so
   // the game's code that looks for a language entry simply finds none.
   if (kScreensTranslated) g_rtl_language_menu = &kLanguageMenu;
-  g_rtl_game_text_hook = Hook;
+  // Off: the hook that is installed cannot draw a translated word (HookOptions), so a build that
+  // somehow lost the flag below still cannot rewrite the game's screens.
+  g_rtl_game_text_hook = kScreensTranslated ? Hook : HookOptions;
   // The copy of the game's VRAM belongs to the translation and nothing else: with the screens off,
   // the PPU must write VRAM the way it always did, byte for byte, with no copy of ours in between
   // (ppu.c reads a byte write's other half out of it). The control-scheme list still runs, but it
