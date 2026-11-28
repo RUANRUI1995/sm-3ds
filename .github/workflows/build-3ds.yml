@@ -48,10 +48,11 @@ jobs:
           # The ROM is never part of the repository or of a published build.
           if ls romfs | grep -qiE '\.(smc|sfc)$'; then echo "ROM found in romfs/"; exit 1; fi
           make clean
-          # A fork has no tags, so git describe has nothing to name the build after and
-          # the version would be a bare hash with 0.0.0 in the CIA header. This is a
-          # test build: a version above the last release, marked as this branch's.
-          make -j"$(nproc)" FULL_NATIVE=1 DEBUG_TOOLS=1 CHANNEL=beta VERSION=1.0.11-cn1 cia
+          # A test build, not a release: beta channel, debug tools on. The version comes
+          # from git describe now that the fork tags its releases (vX.Y.Zc, CLAUDE.md
+          # "This fork's Chinese tags"); before that it had to be pinned by hand, because
+          # a bare hash reached the CIA header as 0.0.0.
+          make -j"$(nproc)" FULL_NATIVE=1 DEBUG_TOOLS=1 CHANNEL=beta cia
 
       - name: Confirm the CIA was produced
         run: |

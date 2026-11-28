@@ -133,6 +133,27 @@ committed after the beta's tag**: the CI rebuilds the tag's commit, so later com
 be on `main` but missing from the "stable" build. If there are any, tag the next version.
 Old beta pages stay on GitHub as history; do not delete them.
 
+### This fork's Chinese tags (`vX.Y.Zc`)
+
+This fork publishes the Chinese build under the upstream release it derives from plus a
+`c`: `v1.0.10c` is upstream v1.0.10 with the Chinese work on top. The three numbers still
+order the build (`source/updater_parse.c` reads `1.0.10c` as 1.0.10), so the tag sorts on
+its upstream release and below the next one.
+
+- The branch flow above is upstream's; this fork commits on `main` and tags there.
+- A fix to an already published version **re-cuts the same tag** (`git tag -d`, `git tag
+  -a`, `git push --force origin vX.Y.Zc`) instead of minting a new number. The workflow
+  drops that tag's page before publishing (action-gh-release replaces the assets of an
+  existing page but keeps its old title and body); the tag itself stays.
+- A console already running this build is not offered a re-cut of the same number
+  (`Updater_IsNewer` compares the numbers): it has to be installed once by hand.
+- The changelog starts at the upstream tag, so the fork carries it too (`v1.0.10`). A
+  fork's clone has no upstream tags otherwise, and `git describe` would list the whole
+  history.
+- The updater asks `RUANRUI1995/sm-3ds` (`source/updater.c`), never the parent repository:
+  the parent's builds are English and score the same or higher, so it would offer to
+  replace this one with them.
+
 ### Release notes (shown in the updater)
 
 One file per tag, `docs/release-notes/vX.Y.Z.md` (example in its README): 3 to 6 short

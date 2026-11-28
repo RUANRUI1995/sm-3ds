@@ -9,6 +9,11 @@ Features **full stereoscopic 3D with per-layer depth** and **widescreen gameplay
 
 **The ROM is not included.** You need your own copy of Super Metroid.
 
+This fork publishes the **Chinese** build of the port: its tags carry the upstream release
+plus a `c` (`v1.0.10c` is upstream v1.0.10 with the Chinese work on top), the bottom screen
+and the game's own screens are translated, and the aGuGu Chinese translation ROM is
+accepted as well as the retail one.
+
 ---
 
 ## Status & Features (v1.0.0)
@@ -27,7 +32,7 @@ Features **full stereoscopic 3D with per-layer depth** and **widescreen gameplay
   - **RetroAchievements Tab:** Full RetroAchievements support (softcore) with achievement cards, progress tracking, and on-screen popups (customizable to top or bottom screen).
   - **Options Tab:** grouped by topic (general, screen, play, updates), scrolling, with a description of each setting at the bottom: language, audio, spoilers, display modes (Pixel Perfect / Scaled), view modes (Original / WIDE), HUD, FPS counter, frame pacing (AUTO, LOCK 30, NO SKIP), controls scheme and play aids, updates. A New 3DS always runs in its 804 MHz mode.
 - **Self-Updater:** Check and install the latest updates directly from the console (OPTIONS -> UPDATES), complete with version notes. Both the installed CIA and the Homebrew Launcher `.3dsx` update themselves.
-- **Multilingual Support:** English, Spanish, Catalan, French, Portuguese, and Japanese. Custom translations can also be loaded from the SD card (`lang/` folder).
+- **Multilingual Support:** English, Spanish, Catalan, French, Portuguese, Chinese, and Japanese. Custom translations can also be loaded from the SD card (`lang/` folder).
 - **Sound:** Authentic emulated SNES SPC700 sound chip playback.
 
 ---
@@ -61,7 +66,7 @@ Features **full stereoscopic 3D with per-layer depth** and **widescreen gameplay
 You need a 3DS with custom firmware (e.g. Luma3DS) and FBI or another CIA installer.
 
 1. Download `sm-3ds.cia` from the
-   [Releases page](https://github.com/tinaut1986/sm-3ds/releases), or scan the
+   [Releases page](https://github.com/RUANRUI1995/sm-3ds/releases), or scan the
    QR code on that page with FBI ("Remote Install" -> "Scan QR Code").
    Releases marked **Beta** are test builds from a release branch.
 2. Install the CIA with FBI.
@@ -72,11 +77,18 @@ You need a 3DS with custom firmware (e.g. Luma3DS) and FBI or another CIA instal
    sdmc:/3ds/Super Metroid 3DS/
    ```
 
-   Any file name ending in `.smc` or `.sfc` works. Only the **Japan/USA**
-   release is accepted: its headerless SHA-1 is
-   `da957f0d63d14cb441d215462904c4fa8519c613`. A 512-byte copier header is
-   stripped automatically. PAL and translation-patched ROMs are rejected; the
-   game shows an error screen with the expected hash if no valid ROM is found.
+   Any file name ending in `.smc` or `.sfc` works. Two ROMs are accepted, both
+   identified by their headerless SHA-1 (a 512-byte copier header is stripped
+   automatically):
+
+   | ROM | Size | SHA-1 |
+   |---|---|---|
+   | Super Metroid (Japan, USA) | 3 MiB | `da957f0d63d14cb441d215462904c4fa8519c613` |
+   | 超级银河战士 v1.0 (aGuGu) | 4 MiB | `0f9e633ca596d3e6cc71a749a358c4cc6b410572` |
+
+   With both files in the folder the Chinese translation is the one that runs.
+   PAL and other patched ROMs are rejected; the game shows an error screen with
+   the expected hashes if no valid ROM is found.
 4. Start "Super Metroid 3DS Port" from the HOME menu. The sound needs your console's DSP firmware
    (`sdmc:/3ds/dspfirm.cdc`, the file other homebrew uses too). If it is missing or damaged the game
    says so and offers to extract it from the console itself (EXTRACT); without it the game runs, silent.
@@ -135,6 +147,7 @@ OPTIONS -> LANGUAGE switches the bottom screen and the game's message boxes (ite
 - Catalan (Català)
 - French (Français)
 - Portuguese (Português)
+- Chinese (简体中文)
 - Japanese (日本語)
 
 Custom language files can also be added as UTF-8 text files on the SD card in `sdmc:/3ds/Super Metroid 3DS/lang/` without recompiling the game.

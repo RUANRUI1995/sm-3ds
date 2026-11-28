@@ -3,7 +3,10 @@ name: Build 3DS Release
 on:
   push:
     tags:
-      - 'v*'
+      # Only this fork's tags (vX.Y.Zc, CLAUDE.md "This fork's Chinese tags"). The
+      # upstream tags are carried in this repository too (v1.0.10, as the starting
+      # point of the changelog) and must not publish a page of their own.
+      - 'v[0-9]+.[0-9]+.[0-9]+[a-z]'
   workflow_dispatch:
 
 permissions:
@@ -131,8 +134,8 @@ jobs:
             echo "- [sm-3ds.cia](${BASE}/sm-3ds.cia): install it with FBI (or scan the QR code)."
             echo "- [sm-3ds.3dsx](${BASE}/sm-3ds.3dsx): for the Homebrew Launcher, copy it to \`/3ds/\` on the SD card (it replaces the old one)."
             echo
-            echo "The ROM is not included. Supply your own Super Metroid (Japan, USA)"
-            echo "ROM, see the README."
+            echo "The ROM is not included. Supply your own Super Metroid (Japan, USA) ROM, or"
+            echo "the aGuGu Chinese translation; both are accepted, see the README."
             echo
             echo "## Changelog"
             echo
@@ -156,6 +159,47 @@ jobs:
           path: |
             output/SuperMetroid3DSPort.cia
             output/SuperMetroid3DSPort.3dsx
+
+      # Two pages have to go before publishing, and only after the build succeeded:
+      #   - this tag's own, when it is re-cut (CLAUDE.md, "This fork's Chinese tags"):
+      #     action-gh-release replaces the assets of an existing page but keeps its
+      #     title and body, so a corrected build would republish the old notes;
+      #   - the upstream tag's, if pushing it built one. The upstream tags live in this
+      #     repository only as the changelog's base, and the workflow file at that
+      #     commit is upstream's, which publishes any v* tag: its page would be an
+      #     English build offered next to this one. Add a tag to RETIRE when an
+      #     upstream tag is pushed (v1.0.10 went in with the first release).
+      # The tags themselves stay; only the pages are dropped.
+      - name: Drop the pages this release replaces
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.vars.outputs.tag }}
+        run: |
+          api() {
+            curl -s -H "Authorization: Bearer ${GH_TOKEN}" \
+                 -H "Accept: application/vnd.github+json" \
+                 -H "X-GitHub-Api-Version: 2022-11-28" "$@"
+          }
+          for T in "$TAG" v1.0.10; do
+            # By tag first; a token that cannot see the page that way answers 404, so
+            # the id is looked up and used instead. A page that stays is a warning, not
+            # a failure: the release itself matters more than the clutter.
+            CODE=$(api -o /dev/null -w '%{http_code}' -X DELETE \
+              "https://api.github.com/repos/${REPO}/releases/tags/${T}")
+            echo "DELETE releases/tags/${T}: ${CODE}"
+            [ "$CODE" = 204 ] && continue
+            ID=$(api "https://api.github.com/repos/${REPO}/releases/tags/${T}" \
+                 | head -c 400 | grep -o '"id": *[0-9]*' | head -1 | grep -o '[0-9]*')
+            if [ -z "$ID" ]; then echo "no page found for ${T}"; continue; fi
+            CODE=$(api -o /dev/null -w '%{http_code}' -X DELETE \
+              "https://api.github.com/repos/${REPO}/releases/${ID}")
+            echo "DELETE releases/${ID} (${T}): ${CODE}"
+            case "$CODE" in
+              204|404) ;;
+              *) echo "::warning::could not drop the page of ${T} (HTTP ${CODE})" ;;
+            esac
+          done
 
       - name: Create / update GitHub Release
         uses: softprops/action-gh-release@v2
