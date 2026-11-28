@@ -279,14 +279,15 @@ Ceres = 塞雷斯
 Debug = 调试
 
 [areas short]
-CRA = 环
-BRI = 布
-NOR = 诺
-WRE = 船
-MAR = 玛
-TOU = 图
-CER = 塞
-DBG = 调
+# 页签 43px 宽，12px 一个汉字，最多放三个；这里给出可辨认的缩写，完整名称见 [areas]。
+CRA = 环形山
+BRI = 布斯塔
+NOR = 诺法尔
+WRE = 坠毁船
+MAR = 玛利迪
+TOU = 图里安
+CER = 塞雷斯
+DBG = 调试
 
 [options]
 # 游戏自己的画面：端口在 VRAM 里找到英文，再用游戏的字重画。译文要和英文占差不多的地方，

@@ -499,9 +499,18 @@ static void PutPhrase(const TextLayer *L, int row, int col, int en_len, const Ph
     const int w = LetterCols(f, code);
     if (x + w > 32) break;
     // Outside the English letters' room write only into blank cells: never over something else.
+    // Cells the English phrase occupied were cleared above, but BlankCell() reads the ROM's
+    // original VRAM snapshot, where they still hold the English letters. A Chinese glyph takes
+    // two columns, so its second column often lands just past `end` on a cell we cleared
+    // ourselves; treating that as occupied used to drop the second half of every translation.
+    // The cleared run [col, end) is ours to draw into, so skip it in the check.
     bool stop = false;
     if (x < col || x + w > end)
-      for (int k = 0; k < w; k++) stop |= !BlankCell(L, row, x + k);
+      for (int k = 0; k < w; k++) {
+        const int cx = x + k;
+        if (cx >= col && cx < end) continue;   // cleared for this phrase above
+        stop |= !BlankCell(L, row, cx);
+      }
     if (stop) break;
     if (!PutLetter(L, row, x, code, attr)) PutLetter(L, row, x, ' ', attr);
     x += w;
