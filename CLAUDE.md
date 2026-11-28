@@ -46,6 +46,24 @@ Other local checkouts:
 - `../mzm`: the Zero Mission 3DS port (`tinaut1986/mzm`). Reference code, see
   the reuse map in PLAN.
 
+## Keeping the fork small
+
+The fork exists for the Chinese build; everything else stays upstream's. Every line of ours
+is a line to re-merge by hand the next time upstream moves, and a conflict resolved the wrong
+way reads like an upstream bug.
+
+- **Change a value before adding a function**: a path, a table row, a flag, a hash. Most of
+  the Chinese work is exactly that, and a changed value merges as a one-line conflict.
+- **Delete rather than keep behind a flag.** A feature that is off occupies the same lines in
+  the same files as one that is on; a feature that is gone conflicts with nothing. This is why
+  sm-3ds has no top-screen translation module left to maintain.
+- **Keep port-only code in files upstream does not have**, and keep edits inside upstream files
+  to the smallest hunk: one hook call, one branch, not a rewritten function.
+- **When an upstream file must change, put the whole addition in one place** -- a block with a
+  comment naming the fork -- so the next merge is one decision, not five scattered ones.
+- Chinese text and fonts belong to the port's own layer (`source/` and `romfs/`). What goes into upstream's
+  game code is the minimum that layer cannot do itself.
+
 ## What `snesrev/sm` is (and is not)
 
 It is **not** a matching decompilation like mzm. It is a hand-written C
