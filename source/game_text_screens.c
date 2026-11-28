@@ -114,6 +114,12 @@ static void Want(uint16_t adr, uint16_t v) {
 }
 
 static void Put(Ppu *ppu, uint16_t adr, uint16_t v) {
+  adr &= 0x7fff;
+  // ppu_writeVramByte takes the half a byte write does not touch out of this copy, not out of VRAM
+  // (ppu.c). A write of ours that skipped the copy would leave the two disagreeing, and the game's
+  // next single-byte write would carry the stale half into VRAM: a word the game did not write,
+  // which is exactly how a picture comes out as a block of something else.
+  if (g_ppu_vram_shadow) g_ppu_vram_shadow[adr] = v;
   if (ppu->vram[adr] == v) return;
   ppu->vram[adr] = v;
   if (g_ppu_vram_dirty) g_ppu_vram_dirty[adr >> 3] = 1;
@@ -474,7 +480,15 @@ typedef struct {
 
 static int LayerRows(const TextLayer *L) { return L->rows ? L->rows : 32; }
 
-static uint16_t Cell(const TextLayer *L, int row, int col) { return g_shadow[(L->map + row * 32 + col) & 0x7fff]; }
+// The tile the game has at a cell. With the screens switched off there is no copy of the game's
+// VRAM to read (Init hands none over), so it comes from VRAM itself -- which is also what the
+// control-scheme list wants there, the game having just drawn the page.
+static uint16_t Cell(const TextLayer *L, int row, int col) {
+  const uint16_t adr = (uint16_t)((L->map + row * 32 + col) & 0x7fff);
+  if (g_ppu_vram_shadow) return g_shadow[adr];
+  const Ppu *ppu = ThePpu();
+  return ppu ? ppu->vram[adr] : 0;
+}
 
 static bool BlankCell(const TextLayer *L, int row, int col) {
   for (int k = 0; k < L->font->h; k++)
@@ -1839,6 +1853,11 @@ void GameTextScreens_Init(void) {
   // the game's code that looks for a language entry simply finds none.
   if (kScreensTranslated) g_rtl_language_menu = &kLanguageMenu;
   g_rtl_game_text_hook = Hook;
+  // The copy of the game's VRAM belongs to the translation and nothing else: with the screens off,
+  // the PPU must write VRAM the way it always did, byte for byte, with no copy of ours in between
+  // (ppu.c reads a byte write's other half out of it). The control-scheme list still runs, but it
+  // reads the page from VRAM itself (Cell), so it does not need the copy either.
+  if (!kScreensTranslated) return;
   Ppu *ppu = ThePpu();
   if (ppu) memcpy(g_shadow, ppu->vram, sizeof(g_shadow));
   g_ppu_vram_shadow = g_shadow;
