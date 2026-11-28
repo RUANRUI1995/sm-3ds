@@ -10,6 +10,21 @@
 // derived from the font's own letter when there is one. What was changed last frame and
 // not this one is put back from the copy, so leaving a screen or switching to English
 // restores the game's VRAM exactly.
+//
+// ---- Switched off: the screens are the ROM's own ------------------------------------------
+//
+// Everything below is kept but does not run (kScreensTranslated). It cannot be made reliable
+// here. The SNES has 64 KiB of VRAM and the game fills it, so a Chinese glyph only fits in a
+// word nothing on screen uses. On a screen with a picture on it there are no such words: the
+// pool runs dry and phrases stay English (the file select lost most of its text), and where it
+// does find room the glyph lands on the picture (the pause screen's Samus came out as a block
+// of characters). Each fix moved the failure to another screen; there is no spare VRAM to fix it
+// with. The top screen is therefore the ROM's own -- the retail ROM's English, the aGuGu ROM's
+// Chinese, which that patch put in the ROM itself.
+//
+// What still speaks Chinese: the bottom-screen UI (bottom_ui.c, ui_draw.c, romfs/lang/*.txt),
+// which has a font of its own outside the SNES's VRAM, and the aGuGu message boxes
+// (game_text.c), which are copied out of the ROM. Both are unaffected by this file.
 
 #include "game_text.h"
 #include "modern_controls.h"
@@ -29,6 +44,18 @@
 #include "ui_lang.h"
 
 enum { kVramWords = 0x8000 };
+
+// Whether the screens are translated at all. Off, and the code below stands as the record of why;
+// see the note at the top of the file. Turn it on and the mechanism runs again -- on the retail
+// ROM it is English out, Chinese in, and on the aGuGu ROM the picture is already Chinese, so the
+// screens read as the patch left them either way.
+static const bool kScreensTranslated = false;
+
+// Whether anything on the top screen is written in Chinese. Off with kScreensTranslated whatever
+// the bottom screen's language says: the two are decided separately now. Drawing in the game's
+// own letters is always safe (a tilemap cell pointing at a char the game already has); Chinese is
+// what needs a word of its own.
+static bool ScreensChinese(void) { return kScreensTranslated && UiLang_Translated(); }
 
 static uint16_t g_shadow[kVramWords];
 
@@ -593,7 +620,7 @@ static bool IsLetter(unsigned c) { return c > ' '; }
 static bool IsAlpha(unsigned c) { return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c >= 0xC0; }
 
 static void TranslateLayer(const TextLayer *L, const char *section, const Phrase *phrases, int count) {
-  if (!UiLang_Translated()) return;
+  if (!ScreensChinese()) return;
   if (count > 64) count = 64;
   const char *trs[64];   // looked up once, not per row
   for (int i = 0; i < count; i++) trs[i] = UiLang_Get(section, phrases[i].en);
@@ -795,7 +822,7 @@ static int TinyText(const char *text, int rows, uint8_t px[8][128], int y0, uint
 }
 
 static void TranslateWordRuns(const WordStyle *st, const char *section, const WordRun *runs, int count, uint8_t pen) {
-  if (!UiLang_Translated()) return;
+  if (!ScreensChinese()) return;
   const int cells_total = 0x400 * st->pages;
   for (int i = 0; i < count; i++) {
     const WordRun *wr = &runs[i];
@@ -837,7 +864,7 @@ static void TranslateWordRuns(const WordStyle *st, const char *section, const Wo
 // The labels found on the layer's page (their chars side by side) are redrawn.
 static void TranslateLabels(uint16_t map, uint16_t base, int bpp, const char *section, const Label *labels, int count, uint8_t pen,
                             uint8_t shade) {
-  if (!UiLang_Translated()) return;
+  if (!ScreensChinese()) return;
   for (int i = 0; i < count; i++) {
     const Label *l = &labels[i];
     const char *tr = UiLang_Get(section, l->en);
@@ -1011,6 +1038,7 @@ static void LanguageScreens(const TextLayer *big) {
 // original's button rows with the icon of the button each is set to, END and RESET TO DEFAULT, or the
 // modern scheme's buttons, dim (they cannot be changed), and END.
 static const char *OptionsText(const char *en) {
+  if (!ScreensChinese()) return en;   // the port's list, in letters the game already has
   const char *t = UiLang_Get("options", en);
   return t ? t : en;
 }
@@ -1124,7 +1152,7 @@ static void OptionsScreen(void) {
   PoolReserve(&pool, &kMenuBig);
   TextLayer small = { MenuSmall(), ppu->bgLayer[0].tilemapAdr, ppu->bgLayer[0].tileAdr, &pool };
   PoolReserve(&pool, MenuSmall());
-  if (UiLang_Translated()) {
+  if (ScreensChinese()) {
     TranslateLayer(&big, "options", kOptionsBig, sizeof(kOptionsBig) / sizeof(kOptionsBig[0]));
     TranslateLayer(&small, "options", kOptionsSmall, sizeof(kOptionsSmall) / sizeof(kOptionsSmall[0]));
   }
@@ -1262,7 +1290,7 @@ static void MoveCursorSprite(const TextLayer *L, int row_lo, int row_hi, int to_
 }
 
 static void TranslatePages(const TextLayer *L, int row0, int row1, const char *section, const Page *pages, int count) {
-  if (!UiLang_Translated()) return;
+  if (!ScreensChinese()) return;
   const Font *f = L->font;
   // The English letters, in reading order.
   static int16_t cell_row[kMaxPageCells], cell_col[kMaxPageCells];
@@ -1477,7 +1505,7 @@ static const BoxWord kPauseButtons[] = {
 
 static void TranslateBoxWords(uint16_t map, int pages, uint16_t base, CharPool *pool, const char *section, const BoxWord *words,
                               int count) {
-  if (!UiLang_Translated()) return;
+  if (!ScreensChinese()) return;
   for (int i = 0; i < count; i++) {
     const BoxWord *bw = &words[i];
     const char *tr = UiLang_Get(section, bw->en);
@@ -1742,17 +1770,19 @@ static void HudScreen(void) {
 
 static void Hook(void) {
   if (!ThePpu()) return;
-  // The map after a chosen file (state 5) starts by clearing only the menu's BG2 and fading its own
-  // palettes in (FileSelectMap_0, _1): BG1 still holds the menu that was left (options, state 2, or the
-  // file select, state 4) until the map's tilemap arrives (_2), and it showed in English for those
-  // frames (issue #27, sm-rec-0003).
+  // CONTROLLER SETTING MODE's list is the port's own (sm_rtl.h), so it is still drawn here: it
+  // picks a control scheme rather than a language, and every word of it is capitals the game
+  // already has, so it borrows nothing.
+  if (g_rtl_controls_menu && g_rtl_controls_row_shown &&
+      game_options_screen_index >= 5 && game_options_screen_index <= 7)
+    OptionsScreen();
+  // The rest of the screens stay as the ROM draws them (see the note at the top of the file). The
+  // map after a chosen file (state 5) starts by clearing only the menu's BG2 and leaving the menu's
+  // BG1 up until its own tilemap arrives; that only mattered while the menu was being rewritten.
   static int menu_state;
   if (game_state == 2 || game_state == 4) menu_state = game_state;
   else if (game_state != 5) menu_state = 0;
-  // The option menus also in English when the port's LANGUAGE entry is on (LanguageScreens).
-  const bool options = game_state == 2 || (game_state == 5 && menu_index < 2 && menu_state == 2);
-  if (options && (g_rtl_language_menu || UiLang_Translated())) OptionsScreen();
-  if (UiLang_Translated()) {
+  if (ScreensChinese()) {
     switch (game_state) {
     case 4: FileSelectScreen(); break;
     case 5:
@@ -1800,11 +1830,18 @@ void GameTextScreens_ForEachKey(LangKeyFn *fn) {
 }
 
 void GameTextScreens_Init(void) {
+  // The language list in the game's OPTION MODE is not installed. Its rows are drawn by
+  // LanguageScreens and a language's name in its own script needs borrowed words, which is exactly
+  // what is gone. OPTION MODE keeps the game's own ENGLISH TEXT / JAPANESE TEXT rows, and the
+  // port's language is set on the bottom screen (OPTIONS), which has a font of its own.
+  //
+  // The reference below is behind the flag so the list's code stays compiled and callable, and so
+  // the game's code that looks for a language entry simply finds none.
+  if (kScreensTranslated) g_rtl_language_menu = &kLanguageMenu;
+  g_rtl_game_text_hook = Hook;
   Ppu *ppu = ThePpu();
   if (ppu) memcpy(g_shadow, ppu->vram, sizeof(g_shadow));
   g_ppu_vram_shadow = g_shadow;
-  g_rtl_game_text_hook = Hook;
-  g_rtl_language_menu = &kLanguageMenu;
 }
 
 void GameTextScreens_PutBack(void) {

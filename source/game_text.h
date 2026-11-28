@@ -10,9 +10,10 @@
 // put back when the box closes. English leaves everything as the game draws it.
 //
 // The other screens (game_text_screens.c): option menus, file select, intro pages, HUD,
-// pause screen, game over, credits. Each frame, before the PPU draws, the English is read
-// from a copy of VRAM as the game wrote it (g_ppu_vram_shadow) and the translation
-// written over it; what is no longer wanted is put back from that copy.
+// pause screen, game over, credits. **Off.** The top screen is the ROM's own: the mechanism
+// needed a VRAM word nothing on screen used for each glyph and the SNES has none to spare, so
+// a screen with a picture on it lost its text or had Chinese drawn over the picture. See the
+// note at the top of that file. The bottom-screen UI and the aGuGu message boxes are unaffected.
 #pragma once
 
 #include <stdbool.h>

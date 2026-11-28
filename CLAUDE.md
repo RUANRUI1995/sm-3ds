@@ -154,6 +154,23 @@ its upstream release and below the next one.
   the parent's builds are English and score the same or higher, so it would offer to
   replace this one with them.
 
+### What is Chinese, and what is not
+
+- **The bottom screen** (map, status and equipment, save states, controls, options, debug):
+  translated by the port itself (`bottom_ui.c`, `ui_draw.c`, `romfs/lang/*.txt`) with a 12 px
+  font of its own. This is where the Chinese work lives.
+- **The aGuGu ROM's texts**: its dialogue and its 29 message boxes are in the ROM, and
+  `game_text.c` copies the boxes' tiles out of it (`TranslateChineseBox`). Chinese, but the
+  patch's work, not the port's.
+- **The top screen's screens** (file select, pause, map, intro, HUD, game over, credits):
+  **not translated, on purpose.** `game_text_screens.c` still holds the mechanism and does not
+  run (`kScreensTranslated = false`). It needed one VRAM word that nothing on screen was using
+  for every glyph; the SNES has 64 KiB and the game fills them, so a screen with a picture on
+  it either ran out of room and kept English (the file select lost most of its text) or wrote
+  Chinese over the picture (the pause screen's Samus). Four rounds of fixes only moved the
+  failure between screens. Do not switch it back on without giving it VRAM of its own -- there
+  is no spare space to borrow, which is the whole problem.
+
 ### Release notes (shown in the updater)
 
 One file per tag, `docs/release-notes/vX.Y.Z.md` (example in its README): 3 to 6 short
