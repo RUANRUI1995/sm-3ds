@@ -15,7 +15,10 @@
 
 extern void Main_RequestQuit(void);   // main.c
 
-#define UPDATER_DEFAULT_URL "https://api.github.com/repos/tinaut1986/sm-3ds/releases?per_page=8"
+/* This fork's own releases: it is where the Chinese build is published. The
+ * parent repository only ever carries plain upstream builds, and offering one
+ * here would install it over this one. */
+#define UPDATER_DEFAULT_URL "https://api.github.com/repos/RUANRUI1995/sm-3ds/releases?per_page=8"
 #define UPDATER_DIR "update"   // in the data folder, which is the working directory
 #define UPDATER_CIA_PATH UPDATER_DIR "/sm-update.cia"
 #define UPDATER_3DSX_PATH UPDATER_DIR "/sm-update.3dsx"   /* the Homebrew Launcher build */
