@@ -128,6 +128,11 @@ The title screen's demos replay recorded SNES input and show no buttons: unaffec
 
 ## The option
 
+> **The in-game list is gone** (fork change, v1.0.10c): it lived in `source/game_text_screens.c`,
+> which was removed with the rest of the top screen's translation. `sm/src/sm_82.c` is back to the
+> game's own CONTROLLER SETTING MODE; the scheme and every button are set on the bottom screen's
+> CONTROLS page (below), exactly as before. The paragraphs after the next bullet are the history.
+
 - OPTIONS on the bottom screen: the first row is FRAMES | AUDIO (the loudspeaker drawn in AUDIO's
   cell) and CONTROLS: CLASSIC / MODERN with a "?" beside it (where AUDIO's loudspeaker was) that
   opens a window with a tab per scheme and what each button does (`DrawControlsModal`): the

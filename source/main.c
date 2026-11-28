@@ -950,7 +950,6 @@ int main(int argc, char** argv) {
     }
     if (g_ui.req_save_state) {
       BottomUi_Busy();
-      GameTextScreens_PutBack();
       char state_file[48];
       snprintf(state_file, sizeof(state_file), "saves/save%d.sav", g_ui.save_slot);
 #if DEBUG_TOOLS

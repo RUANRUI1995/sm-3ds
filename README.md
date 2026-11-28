@@ -12,7 +12,9 @@ Features **full stereoscopic 3D with per-layer depth** and **widescreen gameplay
 This fork publishes the **Chinese** build of the port: its tags carry the upstream release
 plus a `c` (`v1.0.10c` is upstream v1.0.10 with the Chinese work on top), the bottom screen
 is translated, and the aGuGu Chinese translation ROM is accepted as well as the retail one
-(the top screen follows the ROM: Chinese with aGuGu, English with the retail one).
+(the top screen follows the ROM: Chinese with aGuGu, English with the retail one; the menus
+the aGuGu patch draws with its own code rather than with ROM pictures come out garbled, since a
+decompiled port runs none of that code).
 
 ---
 

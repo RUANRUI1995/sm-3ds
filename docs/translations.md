@@ -95,10 +95,11 @@ Or on the console: copy it to `/3ds/Super Metroid 3DS/lang/` and pick it.
 ## For the code
 
 A translatable string is its English in the code: `kText` (`source/ui_lang.c`) for the bottom
-screen, `kMsgKeys` (`source/game_text.c`) for the message boxes, the phrase tables of
-`source/game_text_screens.c` for the screens. `UiLang_ForEachKey`, `GameText_ForEachKey` and
-`GameTextScreens_ForEachKey` list every key: `tools/lang-check` checks the files against them and
-writes the template. After adding or changing an English string:
+screen, `kMsgKeys` (`source/game_text.c`) for the message boxes. `UiLang_ForEachKey` and
+`GameText_ForEachKey` list every key: `tools/lang-check` checks the files against them and writes
+the template. (The top screen's screens had tables of their own until `game_text_screens.c` was
+removed; their sections are no longer in `romfs/lang`.) After adding or changing an English
+string:
 
 1. add its translation to each `romfs/lang/*.txt` (under the English key);
 2. `tools/lang-check/run.sh template docs/lang-template.txt`;

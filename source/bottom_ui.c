@@ -4005,37 +4005,6 @@ bool BottomUi_DrawOverlayInto(uint32_t *px, int w, int h, const UiPerf *p) {
   return true;
 }
 
-// The game's OPTION MODE picked a language (game_text_screens.c): saved as if tapped here.
-static void OnGameLanguage(void) {
-  SaveConfig();
-  g_dirty = 2;
-}
-
-// The game's CONTROLLER SETTING MODE -> CLASSIC / MODERN row (sm_rtl.h, RtlControlsMenu); saved by BottomUi_Frame.
-static bool ControlsMenuModern(void) { return ModernControls_On(); }
-static void ControlsMenuSetModern(bool on) {
-  SetControls(on);
-  g_dirty = 2;
-}
-// The game's CONTROLLER SETTING MODE, MODERN's rows (game_text_screens.c ControllerList): a face button
-// (or for a weapon ZL / ZR, which the game asks for through `trigger`) pressed on a row that can change
-// goes to the table. Row 6 (POWER BOMB) is the missile's button.
-static bool ControlsMenuAssign(int row, int face) {
-  if (face >= kFaceButtons && row < 5) return false;
-  switch (row) {
-  case 0: ModernControls_SetButton(kModernJump, (ModernFace)face); return true;
-  case 1: ModernControls_SetButton(kModernRun, (ModernFace)face); return true;
-  case 2: ModernControls_SetButton(kModernShoot, (ModernFace)face); return true;
-  case 3: ModernControls_SetButton(kModernMorph, (ModernFace)face); return true;
-  case 5: case 6: return AssignWeapon(kModernMissile, (ModernFace)face);
-  case 7: return AssignWeapon(kModernGrapple, (ModernFace)face);
-  case 8: return AssignWeapon(kModernXray, (ModernFace)face);
-  default: return false;
-  }
-}
-static int ControlsMenuTrigger(void) { return g_is_new3ds ? ModernControls_TriggerPressed() : -1; }
-static const RtlControlsMenu kControlsMenu = { ControlsMenuModern, ControlsMenuSetModern, ControlsMenuAssign, ControlsMenuTrigger };
-
 // ---- Init -------------------------------------------------------------------
 
 bool BottomUi_Init(const UiRomInfo *rom) {
@@ -4047,8 +4016,6 @@ bool BottomUi_Init(const UiRomInfo *rom) {
   UiLang_Set(UiLang_FromSystem());   // until config.ini says otherwise
   LoadConfig();
   g_saved_options = CurrentOptions();
-  g_ui_lang_on_change = OnGameLanguage;
-  g_rtl_controls_menu = &kControlsMenu;
   GameSettings_Init();   // the game's own settings are the player's (#70)
   if (g_is_new3ds) osSetSpeedupEnable(true);
   g_ptmu = R_SUCCEEDED(ptmuInit());

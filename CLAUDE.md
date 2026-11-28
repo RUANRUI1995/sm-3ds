@@ -163,13 +163,16 @@ its upstream release and below the next one.
   `game_text.c` copies the boxes' tiles out of it (`TranslateChineseBox`). Chinese, but the
   patch's work, not the port's.
 - **The top screen's screens** (file select, pause, map, intro, HUD, game over, credits):
-  **not translated, on purpose.** `game_text_screens.c` still holds the mechanism and does not
-  run (`kScreensTranslated = false`). It needed one VRAM word that nothing on screen was using
-  for every glyph; the SNES has 64 KiB and the game fills them, so a screen with a picture on
-  it either ran out of room and kept English (the file select lost most of its text) or wrote
-  Chinese over the picture (the pause screen's Samus). Four rounds of fixes only moved the
-  failure between screens. Do not switch it back on without giving it VRAM of its own -- there
-  is no spare space to borrow, which is the whole problem.
+  **the ROM's own, and nothing of the port's.** The module that rewrote them in place
+  (`game_text_screens.c`) is gone, not switched off: it needed a VRAM word that nothing on
+  screen was using for every glyph, the SNES has 64 KiB and the game fills them, so a screen
+  with a picture on it either ran out of room or had Chinese drawn over the picture (the pause
+  screen's Samus). Four rounds of fixes only moved the failure between screens.
+  This is also why the aGuGu menus only half come through: the labels that patch redrew as
+  pictures are data and the port shows them, while the words its code composes at run time
+  (item names, the intro's pages) are indexed against a font area the patch repurposed and
+  come out as noise. Reaching parity would mean reimplementing that patch's decoder and font
+  loading in the port -- a porting job, not a repair.
 
 ### Release notes (shown in the updater)
 

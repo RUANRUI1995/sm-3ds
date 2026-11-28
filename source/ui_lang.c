@@ -10,7 +10,6 @@
 #endif
 
 UiLang g_ui_lang = kLangEn;
-void (*g_ui_lang_on_change)(void);
 static bool g_translated;   // g_ui_lang has a file of strings (Lang_Load)
 
 // The English of each string, also its key in the [ui] section of the language files (but

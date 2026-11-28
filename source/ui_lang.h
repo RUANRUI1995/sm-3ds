@@ -77,9 +77,6 @@ const char *UiLang_Name(UiLang lang);
 // The console's language when the port has it (Japanese: the game's Japanese text), else English.
 UiLang UiLang_FromSystem(void);
 
-// Called after the game's OPTION MODE picked a language (game_text_screens.c), to save it.
-extern void (*g_ui_lang_on_change)(void);
-
 // The game's names for the Status tab: an item or beam in the order of kSmItems / kSmBeams
 // (cheats.c), an ammo kind (missiles, supers, power bombs), an area by area_index (0-6, then
 // Debug). Short forms: an item fits 11 characters, a beam 8, ammo 7, an area code 3.

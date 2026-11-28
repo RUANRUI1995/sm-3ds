@@ -356,7 +356,6 @@ static void RestoreChars(void) {
 
 void GameText_Forget(void) {
   g_saved_count = 0;
-  GameTextScreens_Forget();
 }
 
 // ---- Building a box -------------------------------------------------------------------------
@@ -773,5 +772,4 @@ static void Hook(int shown) {
 
 void GameText_Init(void) {
   g_rtl_message_box_hook = Hook;
-  GameTextScreens_Init();
 }

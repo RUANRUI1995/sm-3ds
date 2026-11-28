@@ -50,7 +50,6 @@ static Key *FindKey(const char *section, const char *key) {
 static void CollectKeys(void) {
   UiLang_ForEachKey(AddKey);
   GameText_ForEachKey(AddKey);
-  GameTextScreens_ForEachKey(AddKey);
 }
 
 // ---- The template ------------------------------------------------------------------------------

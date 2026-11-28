@@ -27,7 +27,7 @@
 # message box n first; GAME_LANG=n in UI language n, ui_lang.h; MODERN=1 their modern controls' lines, and ROOM_SEQ's buttons played
 # through the modern controls (MODERN_TRACE=1 prints the HUD item, ammo, grapple and pose each frame; MODERN_MAP=B,A,Y,X the
 # faces of jump, run, shoot, morph and MODERN_WITH=shoot,run,morph the actions the missile, X-ray and grapple ride on, or ZL / ZR: ROOM_SEQ's 1000 and 2000); HUD_MARKED=mask the HUD items
-# drawn as marked, bit 1 missiles, 2 supers; CONTROLS_MENU=1 the CONTROLS row of SPECIAL SETTING MODE). WRAM_TRACE=1 writes wram-NNNN.bin per frame. CERES_ESCAPE=1: the Ceres escape is on (DF45 tilts).
+# drawn as marked, bit 1 missiles, 2 supers; ). WRAM_TRACE=1 writes wram-NNNN.bin per frame. CERES_ESCAPE=1: the Ceres escape is on (DF45 tilts).
 # INTRO_SKIP=n@k (boot mode): k frames into the intro, skip it as the frontend does (1 to Ceres, 2 to Zebes).
 # PICKUP_TEST=frame (rooms mode, with AMMO=1): from that frame on, every 40 frames an enemy drop of enemy slot 0's
 # kind 70 px right of Samus, and where the drops are every 5 frames; CHARGE_PULL=1 turns g_rtl_charge_pull on
@@ -66,7 +66,7 @@ SRCS=$(ls $S/src/*.c $S/src/snes/*.c | grep -v "/main.c\|opengl.c\|glsl_shader.c
 if [ -z "$NO_BUILD" ]; then
   gcc ${HOST_CFLAGS:--m32 -malign-double} -O2 -g -fno-strict-aliasing -I"$S" -I"$ROOT/source" -I"$ROOT/third_party/sdl_keys" \
       -DSYSTEM_VOLUME_MIXER_AVAILABLE=0 -DFULL_NATIVE -w $SRCS \
-      "$ROOT/source/gpu_ppu.c" "$ROOT/source/gpu_ppu_ref.c" "$ROOT/source/sm_map.c" "$ROOT/source/sm_warp.c" "$ROOT/source/sm_wide.c" "$ROOT/source/stereo_depth.c" "$ROOT/source/sm_planes.c" "$ROOT/source/game_text.c" "$ROOT/source/modern_controls.c" "$ROOT/source/cheats.c" "$ROOT/source/game_text_screens.c" "$ROOT/source/ui_lang.c" "$ROOT/source/lang_file.c" -DLANG_DIR="\"$ROOT/romfs/lang\"" \
+      "$ROOT/source/gpu_ppu.c" "$ROOT/source/gpu_ppu_ref.c" "$ROOT/source/sm_map.c" "$ROOT/source/sm_warp.c" "$ROOT/source/sm_wide.c" "$ROOT/source/stereo_depth.c" "$ROOT/source/sm_planes.c" "$ROOT/source/game_text.c" "$ROOT/source/modern_controls.c" "$ROOT/source/cheats.c" "$ROOT/source/ui_lang.c" "$ROOT/source/lang_file.c" -DLANG_DIR="\"$ROOT/romfs/lang\"" \
       "$ROOT/tools/gpu-ppu-test/gpu_ppu_test.c" -o "$WORK/gpu_ppu_test" -lm
 fi
 [ "$2" = build ] && exit 0   # tools/test: compile only

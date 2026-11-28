@@ -178,41 +178,6 @@ extern uint16 g_rtl_typewriter_count, g_rtl_typewriter_room;
 // 0 when it is gone. g_rtl_message_box_vram is the VRAM word address of its top border row.
 // The game's RAM is left alone: only VRAM changes.
 extern void (*g_rtl_message_box_hook)(int shown);
-// 3DS port, one language for the game and the port (docs/PLAN.md P4.9): when set, OPTION MODE's
-// ENGLISH TEXT / JAPANESE TEXT rows become one LANGUAGE entry (row 1; row 2 shows the language and
-// the cursor skips it) that opens a list of the port's languages, a screen of its own
-// (game_options_screen_index kRtlLanguageScreen). japanese_text_flag follows the language: set for
-// the Japanese one, clear for any other. The text of both screens is drawn by the port
-// (source/game_text_screens.c); the game's code only moves the cursor and blanks the list
-// screen's rows. NULL: the game's own rows.
-typedef struct {
-  int (*count)(void);
-  int (*current)(void);
-  void (*choose)(int i);
-  bool (*is_japanese)(int i);
-} RtlLanguageMenu;
-extern const RtlLanguageMenu *g_rtl_language_menu;
-enum { kRtlLanguageScreen = 13, kRtlLanguageMaxShown = 10 };
-// The tilemap row (16 px letters: this row and the next) of language i of n on the list screen:
-// three rows apart like OPTION MODE's when they fit, two otherwise.
-static inline int RtlLanguageMenuRow(int i, int n) { return n <= 6 ? 6 + 3 * i : 5 + 2 * i; }
-// 3DS port, the control scheme in the game's own options (docs/modern-controls.md): when set,
-// CONTROLLER SETTING MODE shows CLASSIC / MODERN in a fixed row under the title (kRtlCtlHeadRow; left
-// and right switch it from any row) and under it a list of kRtlCtlShown rows that scrolls a row at a
-// time: with CLASSIC the game's 7 button rows, END and RESET TO DEFAULT (the game's own functions
-// assign, check and reset); with MODERN 10 rows with the modern scheme's buttons, then END: a
-// face button pressed on a row that can be changed goes to `assign` (the frontend's table). The game's code moves g_rtl_ctl_cursor / g_rtl_ctl_top and the cursor
-// sprite; the rows are drawn by the port (source/game_text_screens.c) while g_rtl_controls_row_shown.
-// NULL: the game's own screen.
-typedef struct {
-  bool (*modern)(void);
-  void (*set_modern)(bool on);
-  // MODERN: row 0..9 of the list, button 0 A, 1 B, 2 X, 3 Y, 4 ZL, 5 ZR. False: that row does not take it.
-  bool (*assign)(int row, int face);
-  // MODERN: ZL (4) or ZR (5) pressed this frame (they never reach the joypad), else -1. NULL: none.
-  int (*trigger)(void);
-} RtlControlsMenu;
-extern const RtlControlsMenu *g_rtl_controls_menu;
 // 3DS port (#70): called when the player changes the game's own settings in OPTION MODE: CONTROLLER SETTING
 // left with its buttons written back, or set to the defaults, and a SPECIAL SETTING toggled. The port keeps
 // them as its settings; anything else that changes them (a save file, a save state) is not the player's
@@ -221,14 +186,6 @@ extern void (*g_rtl_game_settings_changed)(void);
 // The CONTROLLER SETTING screen's own copy of the buttons, rebuilt from button_config_* (after the port
 // put its settings back over a save state that was made on that screen).
 void RtlReloadControllerOptions(void);
-extern bool g_rtl_controls_row_shown;
-extern int g_rtl_ctl_cursor, g_rtl_ctl_top;
-enum { kRtlCtlHeadRow = 5, kRtlCtlRow0 = 8, kRtlCtlPitch = 3, kRtlCtlShown = 7, kRtlCtlClassicCount = 9, kRtlCtlModernCount = 11 };
-static inline int RtlCtlCount(bool modern) { return modern ? kRtlCtlModernCount : kRtlCtlClassicCount; }
-// A button's icon on that screen, 3x2 tilemap words: 0 X, 1 A, 2 B, 3 SELECT, 4 Y, 5 L, 6 R.
-const uint16 *RtlCtlButtonIcon(int button);
-// The button (as above) the original's action 0..6 (SHOT .. ANGLE DOWN) is set to.
-int RtlCtlBinding(int action);
 // 3DS port: a HUD item (0 none, 1 missiles, 2 supers, 3 power bombs, 4 grapple, 5 X-ray) asked
 // for by the frontend (a tap on the bottom screen; one day a button of a modern control scheme).
 // HandleSwitchingHudSelection takes it in the next game frame as if SELECT had landed on it: an

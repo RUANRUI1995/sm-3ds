@@ -251,7 +251,6 @@ static inline void ClearBackdrop(PpuPixelPrioBufs *buf) {
 
 PpuLineCapture *g_ppu_line_capture;
 uint8_t *g_ppu_vram_dirty;
-uint16_t *g_ppu_vram_shadow;
 
 void ppu_saveLineState(const Ppu *ppu, PpuLineState *st) {
   memcpy(st->bgLayer, ppu->bgLayer, sizeof(st->bgLayer));
@@ -1430,9 +1429,8 @@ uint8_t ppu_read(Ppu* ppu, uint8_t adr) {
 // $2118 (low) / $2119 (high): one byte into the word at the VRAM pointer.
 static inline void ppu_writeVramByte(Ppu* ppu, uint8_t val, bool high) {
   uint16_t vramAdr = ppu_getVramRemap(ppu) & 0x7fff;
-  uint16_t old = g_ppu_vram_shadow ? g_ppu_vram_shadow[vramAdr] : ppu->vram[vramAdr];
+  uint16_t old = ppu->vram[vramAdr];
   uint16_t word = high ? (old & 0x00ff) | (val << 8) : (old & 0xff00) | val;
-  if (g_ppu_vram_shadow) g_ppu_vram_shadow[vramAdr] = word;
   if (word != ppu->vram[vramAdr]) {
     ppu->vram[vramAdr] = word;
     if (g_ppu_vram_dirty) g_ppu_vram_dirty[vramAdr >> 3] = 1;

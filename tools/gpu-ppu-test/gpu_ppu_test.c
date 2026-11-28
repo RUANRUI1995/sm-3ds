@@ -548,11 +548,6 @@ static void CheckEdgeSprites(const char *label) {
   }
 }
 
-static void TestSetModern(bool on) {
-  ModernControls_Set(on);
-  GameText_SetModernLines(on);
-}
-static const RtlControlsMenu kTestControlsMenu = { ModernControls_On, TestSetModern };
 
 static int g_p3_frames, g_p3_quads, g_p3_bad;   // STEREO_P3: priority 3 sprites and the plane they got
 
@@ -981,8 +976,6 @@ int main(int argc, char **argv) {
   // MODERN=1: the item boxes' lines of the modern controls (with GAME_LANG); HUD_MARKED=mask: those HUD
   // items drawn as marked (g_rtl_hud_marked, bit 1 missiles, 2 supers), as the modern controls do.
   if (getenv("MODERN")) GameText_SetModernLines(true);
-  // CONTROLS_MENU=1: SPECIAL SETTING MODE's CONTROLS row (RtlControlsMenu), as the console has it.
-  if (getenv("CONTROLS_MENU")) g_rtl_controls_menu = &kTestControlsMenu;
   if (getenv("HUD_MARKED")) g_rtl_hud_marked = (uint8)strtol(getenv("HUD_MARKED"), NULL, 0);
   GpuPpu_SetMessageBoxMap(kSmWideMessageBoxMap);   // as the console in gameplay: message boxes on the HUD plane
   // WIDE: the game side fills the margins' tilemap areas in every frame run from here on
