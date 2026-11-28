@@ -261,6 +261,16 @@ static void TextInBox(Surface s, Rect r, uint32_t c, const char *label, int dy) 
   g_clip_x1 = x1;
 }
 
+void UiDrawCellText(Surface s, Rect r, int dx, uint32_t c, const char *label) {
+  const int y = r.y + (r.h - UiTextHeight(label)) / 2;
+  const int x0 = g_clip_x0, x1 = g_clip_x1;
+  g_clip_x0 = r.x;
+  g_clip_x1 = r.x + r.w;
+  UiDrawText(s, r.x + dx, y, 1, c, label);
+  g_clip_x0 = x0;
+  g_clip_x1 = x1;
+}
+
 void UiDrawButton(Surface s, Rect r, uint32_t bg, const char *label) {
   UiFillRect(s, r.x, r.y, r.w, r.h, bg);
   TextInBox(s, r, COL_TEXT, label, 0);

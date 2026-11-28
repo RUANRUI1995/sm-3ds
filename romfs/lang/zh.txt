@@ -243,7 +243,8 @@ COULD NOT EXTRACT IT. = 提取失败。
 UP / DOWN: CHOOSE   A: GO   B: BACK TO THE INTRO = 上下：选择   A：前往   B：回到开场
 
 [items]
-# 状态页的短名：道具最多 11 个字符宽，光束 8，弹药 7，区域代码 3。
+# 状态页的短名：道具格 74 像素宽（缩进 4，放得下 5 个汉字），光束格 58（放得下 4 个），
+# 所以等离子光束在这里只能写「等离子」——完整的叫法在下面装备栏那一段。
 VARIA = 防护服
 GRAV = 重力
 MORPH = 变形球
@@ -261,7 +262,7 @@ CHARGE = 蓄光束
 ICE = 冰冻光束
 WAVE = 波动光束
 SPAZER = 散射
-PLASMA = 等离子光束
+PLASMA = 等离子
 
 [ammo]
 MSL = 导弹

@@ -1037,7 +1037,7 @@ static void DrawStatus(Surface s) {
     // The grapple beam (4) and the X-ray scope (5) are HUD items too.
     const int hud = kSmItems[i].mask == 0x4000 ? kSmHudGrapple : kSmItems[i].mask == 0x8000 ? kSmHudXray : -1;
     UiFillRect(s, r.x, r.y, r.w, r.h, Pressed(r) ? COL_PRESSED : hud >= 0 && StatusHudMarked(hud) ? COL_HUD_MARKED : COL_PANEL);
-    UiDrawText(s, r.x + 4, r.y + 3, 1, have ? (on ? COL_GOOD : COL_WARN) : COL_FAINT, have || g_show_spoilers ? TrItem(i) : "---");
+    UiDrawCellText(s, r, 4, have ? (on ? COL_GOOD : COL_WARN) : COL_FAINT, have || g_show_spoilers ? TrItem(i) : "---");
 #if DEBUG_TOOLS
     if (g_status_fn) UiFrameRect(s, r.x, r.y, r.w, r.h, COL_FN);
 #endif
@@ -1063,7 +1063,7 @@ static void DrawStatus(Surface s) {
     const bool have = (collected_beams & kSmBeams[i].mask) != 0;
     const bool on = (equipped_beams & kSmBeams[i].mask) != 0;
     UiFillRect(s, r.x, r.y, r.w, r.h, Pressed(r) ? COL_PRESSED : COL_PANEL);
-    UiDrawText(s, r.x + 4, r.y + 3, 1, have ? (on ? COL_GOOD : COL_WARN) : COL_FAINT, have || g_show_spoilers ? TrBeam(i) : "---");
+    UiDrawCellText(s, r, 4, have ? (on ? COL_GOOD : COL_WARN) : COL_FAINT, have || g_show_spoilers ? TrBeam(i) : "---");
 #if DEBUG_TOOLS
     if (g_status_fn) UiFrameRect(s, r.x, r.y, r.w, r.h, COL_FN);
 #endif
@@ -2331,8 +2331,8 @@ static void DrawItemsModal(Surface s) {
     if (total_row) UiFillRect(s, r.x, r.y - 1, r.w, 1, COL_BORDER);
     else UiFillRect(s, r.x, r.y, r.w, r.h, picked ? RGB(28, 54, 44) : (a & 1) ? COL_MODAL : COL_PANEL);
     if (picked) UiFrameRect(s, r.x, r.y, r.w, r.h, RGB(90, 220, 150));
-    UiDrawText(s, 14, r.y + 3, 1, total_row ? COL_TITLE : picked ? RGB(180, 255, 210) : COL_TEXT,
-               total_row ? Tr(kStrTotalShort) : TrAreaShort(a));
+    UiDrawCellText(s, r, 2, total_row ? COL_TITLE : picked ? RGB(180, 255, 210) : COL_TEXT,
+                   total_row ? Tr(kStrTotalShort) : TrAreaShort(a));
     int row_all = 0, row_got = 0;
     for (int k = 0; k < kSmPickupKinds; k++) {
       DrawItemsCount(s, kItemsColX[k], r.y + 3, rg[k], ra[k], kKindCol[k]);

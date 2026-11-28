@@ -80,6 +80,12 @@ int UiTextWidth(const char *str, int scale);
  * bottom off the area names on the map screen's buttons. */
 int UiTextHeight(const char *str);
 void UiDrawButton(Surface s, Rect r, uint32_t bg, const char *label);
+/* A left-aligned label inside a cell: centred by its own height and clipped to the cell, the same
+ * treatment UiDrawBoxLabel gives a button. The status tab's item and beam cells are 13 px tall and
+ * drew their text at a fixed 3 px offset, so a 12 px glyph hung 2 px below the cell, over the row
+ * under it. Without the clip a long name also ran out of its cell (等离子光束 is 60 px in the 54
+ * a beam cell leaves). `dx` is the indent from the cell's left edge. */
+void UiDrawCellText(Surface s, Rect r, int dx, uint32_t c, const char *label);
 // mzm-style box: 1 px border, body, 1 px bevel on top. `pressed` draws the tap flash.
 void UiDrawBox(Surface s, Rect r, uint32_t body, uint32_t border, bool pressed);
 // Box plus a centred label (nudged down 1 px while pressed).
