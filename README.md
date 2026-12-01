@@ -1,5 +1,17 @@
 # sm-3ds
 
+## 中文说明（本 Fork）
+
+本仓库是 [tinaut1986/sm-3ds](https://github.com/tinaut1986/sm-3ds) 的中文化 fork，端口本身**只认官方零售 ROM**（Super Metroid (Japan, USA)）。
+
+**游戏画面（上屏）不做汉化**，显示什么语言完全取决于你放入的 ROM——端口不翻译游戏内对白，也不覆盖上屏内容。端口负责的是**下屏中文界面**：状态、地图、即时存档、成就、选项等标签页提供中文。
+
+这个 fork 不接受 aGuGu 汉化 ROM：反编译端口只执行上游 C 代码，不执行 ROM 内的 65816 补丁代码，因此那套汉化的字形和拼字例程无法复现，强行接入只会得到破碎的文字。下屏中文是完整可用的替代。
+
+**版本规则**：仅当上游发布新版本 tag 时才发布 `vX.Y.Zc`（上游版本 + `c`）；上游只有普通提交时只合并、不发版。发布说明用英文——3DS 下屏控制台的 5×7 点阵字库没有 CJK 字形，中文会显示为空白。
+
+---
+
 ![Super Metroid 3DS Widescreen Gameplay](screenshots/gameplay_wide.png)
 
 A native Nintendo 3DS port of **Super Metroid**, built on
